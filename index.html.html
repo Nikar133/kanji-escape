@@ -1,0 +1,2310 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#261811" />
+  <title>漢字の扉 ～パーツを集めて謎を解け～｜日本語漢字学習ゲーム</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans JP & Noto Serif JP -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@600;700;900&display=swap" rel="stylesheet">
+
+  <style>
+    /* 基本フォント・和風デザイン・スマホ片手操作最適化設定 */
+    html, body {
+      font-family: 'Noto Sans JP', "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      background-color: #140f0c;
+      color: #f5efe6;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      overscroll-behavior: none;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    button, [role="button"] {
+      touch-action: manipulation;
+    }
+
+    .safe-top {
+      padding-top: max(0.5rem, env(safe-area-inset-top));
+    }
+
+    .safe-bottom {
+      padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
+    }
+
+    .font-serif-jp {
+      font-family: 'Noto Serif JP', "Hiragino Mincho ProN", "Yu Mincho", serif;
+    }
+    /* 漢字パーツ木札（親指タップしやすい大きめサイズ） */
+    .wood-tile {
+      background: linear-gradient(145deg, #ebd3ab 0%, #cfa770 100%);
+      border: 2px solid #8c5d32;
+      color: #2c1a0e;
+      box-shadow: 0 4px 0 #704722, 0 6px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.14s ease;
+    }
+
+    .wood-tile:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 0 #704722, 0 8px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .wood-tile:active {
+      transform: translateY(2px) scale(0.95);
+      box-shadow: 0 1px 0 #704722;
+    }
+
+    .wood-tile.selected {
+      border-color: #dc2626;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.8), 0 4px 0 #704722;
+      transform: translateY(-4px) scale(1.06);
+    }
+
+    /* スマホ片手操作用：探索オブジェクトの十分なタップ領域確保 */
+    .room-hotspot {
+      min-width: 64px;
+      min-height: 64px;
+      touch-action: manipulation;
+    }
+    .room-hotspot:active {
+      transform: scale(0.92);
+    }
+
+    /* 木枠パネル */
+    .wood-panel {
+      background: linear-gradient(135deg, #4b2f1c 0%, #362012 50%, #27160c 100%);
+      border: 2px solid #734a2c;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    /* 漢字パーツ木札 */
+    .wood-tile {
+      background: linear-gradient(145deg, #ebd3ab 0%, #cfa770 100%);
+      border: 2px solid #8c5d32;
+      color: #2c1a0e;
+      box-shadow: 0 4px 0 #704722, 0 6px 12px rgba(0, 0, 0, 0.35);
+      transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .wood-tile:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 7px 0 #704722, 0 10px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .wood-tile:active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #704722;
+    }
+
+    .wood-tile.selected {
+      border-color: #dc2626;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.7), 0 4px 0 #704722;
+      transform: translateY(-4px) scale(1.05);
+    }
+
+    /* 障子（しょうじ）の格子模様 */
+    .shoji-grid {
+      background-color: #fcf7ed;
+      background-image:
+        linear-gradient(to right, #6e472b 3px, transparent 3px),
+        linear-gradient(to bottom, #6e472b 3px, transparent 3px);
+      background-size: 46px 54px;
+      box-shadow: inset 0 0 25px rgba(139, 90, 43, 0.22);
+    }
+
+    /* 襖・障子が左右に開くアニメーション */
+    .door-left, .door-right {
+      transition: transform 1.05s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .door-open .door-left {
+      transform: translateX(-88%);
+    }
+    .door-open .door-right {
+      transform: translateX(88%);
+    }
+
+    /* 第1の扉 チュートリアル用スポットライト強調 */
+    @keyframes tutorialPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.85), 0 0 18px rgba(251, 191, 36, 0.9);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 10px rgba(251, 191, 36, 0), 0 0 28px rgba(251, 191, 36, 1);
+        transform: scale(1.06);
+      }
+    }
+    .tutorial-highlight {
+      animation: tutorialPulse 1.5s infinite ease-in-out !important;
+      z-index: 35 !important;
+      position: relative;
+      border-radius: 14px;
+    }
+
+    @keyframes pointerBounce {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .tutorial-pointer {
+      animation: pointerBounce 0.9s infinite ease-in-out;
+    }
+
+    /* 探索オブジェクトの微光浮遊 */
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    .float-hint {
+      animation: gentleFloat 2.4s infinite ease-in-out;
+    }
+
+    /* 桜吹雪アニメーション */
+    @keyframes sakuraFall {
+      0% { transform: translateY(-10%) rotate(0deg) translateX(0px); opacity: 0; }
+      15% { opacity: 0.92; }
+      100% { transform: translateY(110vh) rotate(540deg) translateX(65px); opacity: 0; }
+    }
+    .sakura-petal {
+      position: fixed;
+      top: -5%;
+      width: 14px;
+      height: 14px;
+      background: radial-gradient(circle at 30% 30%, #ffdde1, #f472b6);
+      border-radius: 14px 0 14px 0;
+      pointer-events: none;
+      z-index: 70;
+      animation: sakuraFall linear infinite;
+    }
+
+    /* 和柄背景パターン（タイトル画面用） */
+    .asanoha-bg {
+      background-color: #261811;
+      background-image: radial-gradient(circle at 50% 35%, #4a2c18 0%, #1c110b 78%);
+    }
+
+    ruby rt {
+      font-size: 0.62em;
+      font-weight: 500;
+      opacity: 0.92;
+    }
+  </style>
+</head>
+<body class="h-[100dvh] w-full flex items-center justify-center bg-[#120d0a]">
+
+  <!-- モバイル縦画面＆PC中央表示用のエルゴノミクスフレーム（最大幅 520px） -->
+  <div id="app-shell" class="relative w-full max-w-[520px] h-[100dvh] flex flex-col justify-between bg-stone-950 sm:border-x-2 sm:border-amber-800/50 shadow-2xl overflow-hidden">
+
+  <!-- ===================================================================== -->
+  <!-- 1. タイトル画面（タイトル画面 / Title Screen）                         -->
+  <!-- ===================================================================== -->
+  <section id="title-screen" class="absolute inset-0 z-50 asanoha-bg flex flex-col items-center justify-center p-4 safe-top safe-bottom text-center overflow-y-auto">
+    <!-- 装飾の和風障子フレーム -->
+    <div class="relative w-full rounded-3xl border-4 border-amber-600/70 bg-stone-900/80 backdrop-blur-md p-5 sm:p-8 shadow-2xl">
+      <!-- 四隅の金飾り -->
+      <div class="absolute top-3 left-3 w-4 h-4 border-t-2 border-l-2 border-amber-400"></div>
+      <div class="absolute top-3 right-3 w-4 h-4 border-t-2 border-r-2 border-amber-400"></div>
+      <div class="absolute bottom-3 left-3 w-4 h-4 border-b-2 border-l-2 border-amber-400"></div>
+      <div class="absolute bottom-3 right-3 w-4 h-4 border-b-2 border-r-2 border-amber-400"></div>
+
+      <!-- 紋章アイコン -->
+      <div class="mx-auto mb-3 w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-b from-red-800 to-red-950 border-2 border-amber-400 flex items-center justify-center shadow-xl">
+        <span class="font-serif-jp font-black text-3xl sm:text-4xl text-amber-100">扉</span>
+      </div>
+
+      <p class="text-xs tracking-[0.2em] text-amber-300/90 font-medium mb-1.5">
+        <ruby>日本語<rt>にほんご</rt></ruby><ruby>漢字<rt>かんじ</rt></ruby><ruby>探索<rt>たんさく</rt></ruby>パズル
+      </p>
+
+      <h1 class="font-serif-jp font-black text-4xl sm:text-5xl text-amber-50 tracking-wider drop-shadow-lg mb-2">
+        <ruby>漢字<rt>かんじ</rt></ruby>の<ruby>扉<rt>とびら</rt></ruby>
+      </h1>
+
+      <p class="text-sm sm:text-base text-amber-200 font-serif-jp tracking-widest mb-5">
+        ～パーツを<ruby>集<rt>あつ</rt></ruby>めて<ruby>謎<rt>なぞ</rt></ruby>を<ruby>解<rt>と</rt></ruby>け～
+      </p>
+
+      <div class="inline-flex flex-wrap justify-center gap-1.5 text-[11px] text-amber-100/85 bg-black/45 px-3.5 py-1.5 rounded-full border border-amber-700/50 mb-6">
+        <span>全4章・全20ステージ</span>
+        <span>・</span>
+        <span>スマホ片手操作対応</span>
+      </div>
+
+      <!-- 親指で押しやすい大型アクションボタン群 -->
+      <div class="flex flex-col gap-3 w-full">
+        <button onclick="startFromTitle()" class="w-full min-h-[56px] bg-gradient-to-r from-red-700 via-red-600 to-amber-700 hover:from-red-600 hover:to-amber-600 active:scale-95 text-white font-bold text-lg px-6 py-3.5 rounded-2xl border-2 border-amber-300/80 shadow-xl transition flex items-center justify-center gap-2">
+          <span>🚪 ゲームスタート</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button onclick="openStageSelect(true)" class="min-h-[48px] bg-stone-800/95 hover:bg-stone-700 active:scale-95 text-amber-200 px-3 py-2.5 rounded-xl border border-amber-500/50 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1">
+            <span>🗺️ ステージ選択</span>
+          </button>
+          <button onclick="openHowToPlay(false)" class="min-h-[48px] bg-stone-800/95 hover:bg-stone-700 active:scale-95 text-amber-200 px-3 py-2.5 rounded-xl border border-amber-500/50 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1">
+            <span>📜 遊び方を見る</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- 2. コンパクト上部ヘッダー（最小限の情報＋ステージ切替）                -->
+  <!-- ===================================================================== -->
+  <header class="wood-panel safe-top px-3 pb-2 flex items-center justify-between gap-2 z-30 shrink-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <button onclick="returnToTitle()" title="タイトル画面へ戻る" class="w-10 h-10 rounded-xl bg-red-800 hover:bg-red-700 active:scale-95 border border-amber-300/60 flex items-center justify-center font-serif-jp font-bold text-amber-100 text-lg shadow shrink-0 transition">
+        扉
+      </button>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <h2 id="header-stage-title" class="font-serif-jp font-bold text-sm sm:text-base text-amber-100 truncate">
+            第1の扉：休（やすむ）
+          </h2>
+          <span id="tutorial-badge" class="hidden bg-amber-400 text-stone-950 text-[10px] font-bold px-1.5 py-0.5 rounded-full shrink-0 animate-pulse">
+            ガイド
+          </span>
+        </div>
+        <p id="header-chapter-sub" class="text-[11px] text-amber-300/85 truncate">第1章【自然・会意字編】</p>
+      </div>
+    </div>
+
+    <!-- 右側：前後切替＆ステージ一覧ボタン（44px以上のタップ領域） -->
+    <div class="flex items-center gap-1 bg-black/40 p-1 rounded-xl border border-amber-700/40 shrink-0">
+      <button onclick="prevStage()" id="btn-prev-stage" aria-label="前の扉" class="w-9 h-9 rounded-lg text-xs font-bold text-amber-200 hover:bg-amber-800/60 active:scale-90 disabled:opacity-30 flex items-center justify-center transition">
+        ◀
+      </button>
+      <button onclick="openStageSelect(false)" class="h-9 px-2.5 rounded-lg text-xs font-bold bg-amber-700/95 hover:bg-amber-600 active:scale-95 text-white shadow transition flex items-center gap-1">
+        <span>🗺️</span>
+        <span id="header-progress-pill" class="text-xs">1/20</span>
+      </button>
+      <button onclick="nextStage()" id="btn-next-stage" aria-label="次の扉" class="w-9 h-9 rounded-lg text-xs font-bold text-amber-200 hover:bg-amber-800/60 active:scale-90 disabled:opacity-30 flex items-center justify-center transition">
+        ▶
+      </button>
+    </div>
+  </header>
+
+  <!-- トースト通知（画面中央上部に控えめに表示し、部屋オブジェクトを隠さない） -->
+  <div id="toast-bar" class="absolute top-16 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-all duration-200 transform -translate-y-2 w-[94%]">
+    <div id="toast-content" class="bg-stone-900/95 border-2 border-amber-400 text-amber-50 px-3.5 py-2 rounded-2xl shadow-2xl text-center text-xs sm:text-sm font-medium leading-snug">
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. メイン和室探索ステージ（縦画面最適化＆鍵穴を下部親指ゾーンに配置） -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 relative flex flex-col justify-between overflow-hidden bg-gradient-to-b from-[#cbb392] via-[#dfd0b8] to-[#bfa582]">
+
+    <!-- 畳（たたみ）の床 -->
+    <div class="absolute bottom-0 inset-x-0 h-28 bg-gradient-to-b from-[#8da368] to-[#6c804b] border-t-4 border-[#4d5c33]">
+      <div class="w-full h-full opacity-25" style="background-image: repeating-linear-gradient(0deg, transparent, transparent 3px, #2d381b 3px, #2d381b 4px);"></div>
+    </div>
+
+    <!-- コンパクト目的・読み方プロンプトバナー -->
+    <div id="goal-banner" class="relative z-20 mx-auto mt-2 bg-stone-900/90 backdrop-blur-sm border border-amber-500/60 px-3 py-1.5 rounded-2xl shadow-md flex items-center gap-1.5 w-[94%]">
+      <span id="goal-badge" class="text-amber-400 text-[11px] font-bold shrink-0">【目的】</span>
+      <span id="stage-goal-text" class="text-xs text-amber-50 font-medium leading-tight">部屋の中を調べて漢字パーツを集めよう！</span>
+    </div>
+
+    <!-- 中央の和風仕掛け扉（鍵スロットを下寄りに配置し、片手親指で押しやすく調整） -->
+    <div id="door-wrapper" class="relative z-10 mx-auto my-auto w-[72%] max-w-[300px] h-[76%] max-h-[340px] border-x-8 border-t-8 border-[#4a2e1b] rounded-t-2xl bg-amber-100 shadow-2xl overflow-hidden flex flex-col justify-end">
+      <!-- 開門後の光 -->
+      <div class="absolute inset-0 bg-gradient-to-t from-amber-200 via-yellow-100 to-white flex flex-col items-center justify-center">
+        <span class="font-serif-jp text-3xl font-bold text-amber-800 tracking-widest">開門</span>
+        <span class="text-xs text-amber-700 mt-1">お見事です！</span>
+      </div>
+
+      <!-- 左障子戸 -->
+      <div class="door-left absolute inset-y-0 left-0 w-1/2 shoji-grid border-r-4 border-[#4a2e1b] flex items-center justify-end pr-2">
+        <div class="w-2.5 h-10 rounded-full bg-[#362012] border border-amber-600/50"></div>
+      </div>
+
+      <!-- 右障子戸 -->
+      <div class="door-right absolute inset-y-0 right-0 w-1/2 shoji-grid border-l-4 border-[#4a2e1b] flex items-center justify-start pl-2">
+        <div class="w-2.5 h-10 rounded-full bg-[#362012] border border-amber-600/50"></div>
+      </div>
+
+      <!-- 扉の鍵・石板パネル（下部親指リーチ領域に配置） -->
+      <div id="door-lock-panel" class="relative z-20 transition-opacity duration-500 flex flex-col items-center justify-end gap-2 p-2.5 pb-3 w-full bg-gradient-to-t from-black/35 via-black/10 to-transparent">
+      </div>
+    </div>
+
+    <!-- 部屋内の探索オブジェクト配置レイヤー（56px以上の余裕あるタッチ領域） -->
+    <div id="room-objects-layer" class="absolute inset-0 z-15 pointer-events-none">
+    </div>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 4. 下部サムゾーン・アクションドック（片手親指操作エリア）            -->
+  <!-- ===================================================================== -->
+  <footer class="wood-panel safe-bottom px-2.5 pt-2 flex flex-col gap-2 z-30 shrink-0">
+
+    <!-- 上段：漢字合成台（左右の親指で直感的にタップ・合成） -->
+    <div class="bg-black/45 p-1.5 rounded-2xl border border-amber-600/50 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5">
+        <button onclick="removeCraftSlot(0)" id="craft-slot-0" title="タップで持ち物欄に戻す"
+          class="w-14 h-14 rounded-xl border-2 border-dashed border-amber-400/65 bg-stone-900/75 flex flex-col items-center justify-center text-amber-200/55 active:scale-95 transition">
+          <span class="text-[10px]">部首・へん</span>
+        </button>
+
+        <span class="text-amber-300 font-bold text-lg">＋</span>
+
+        <button onclick="removeCraftSlot(1)" id="craft-slot-1" title="タップで持ち物欄に戻す"
+          class="w-14 h-14 rounded-xl border-2 border-dashed border-amber-400/65 bg-stone-900/75 flex flex-col items-center justify-center text-amber-200/55 active:scale-95 transition">
+          <span class="text-[10px]">つくり・部品</span>
+        </button>
+      </div>
+
+      <button id="btn-synthesize" onclick="synthesizeKanji()" class="flex-1 min-h-[54px] bg-gradient-to-r from-red-700 to-amber-700 hover:from-red-600 hover:to-amber-600 active:scale-95 text-white font-bold px-3 py-2 rounded-xl border-2 border-amber-300/70 shadow-lg text-sm transition flex flex-col items-center justify-center leading-tight">
+        <span>✨ 漢字を合成</span>
+        <span class="text-[10px] font-normal text-amber-100/90">2つのパーツを合体</span>
+      </button>
+    </div>
+
+    <!-- 中段：持ち物欄（大型木札カード 64px × 68px 以上） -->
+    <div id="inventory-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-2 bg-black/35 p-2 rounded-2xl border border-amber-800/60 min-h-[78px]">
+    </div>
+
+    <!-- 最下段：親指ですぐ押せるサブアクションバー（先輩のヒント・リセット・遊び方・図鑑） -->
+    <div class="grid grid-cols-4 gap-1.5">
+      <button onclick="openPartnerHint()" class="min-h-[44px] bg-amber-900/90 hover:bg-amber-800 active:scale-95 text-amber-50 rounded-xl border border-amber-400/70 px-1.5 py-1 flex items-center justify-center gap-1 shadow transition">
+        <span class="text-base">💡</span>
+        <span class="text-[11px] font-bold leading-tight">先輩ヒント</span>
+      </button>
+
+      <button onclick="resetCurrentStage()" class="min-h-[44px] bg-stone-800 hover:bg-stone-700 active:scale-95 text-amber-200 rounded-xl border border-amber-600/40 px-1.5 py-1 flex items-center justify-center gap-1 transition">
+        <span class="text-sm">↺</span>
+        <span class="text-[11px] font-bold leading-tight">リセット</span>
+      </button>
+
+      <button onclick="openHowToPlay(false)" class="min-h-[44px] bg-stone-800 hover:bg-stone-700 active:scale-95 text-amber-200 rounded-xl border border-amber-600/40 px-1.5 py-1 flex items-center justify-center gap-1 transition">
+        <span class="text-sm">📜</span>
+        <span class="text-[11px] font-bold leading-tight">遊び方</span>
+      </button>
+
+      <button onclick="openCompendium()" class="min-h-[44px] bg-stone-800 hover:bg-stone-700 active:scale-95 text-amber-200 rounded-xl border border-amber-600/40 px-1.5 py-1 flex items-center justify-center gap-1 transition">
+        <span class="text-sm">📖</span>
+        <span class="text-[11px] font-bold leading-tight">図鑑</span>
+        <span id="compendium-count" class="bg-red-700 text-white text-[10px] px-1.5 rounded-full font-bold">0</span>
+      </button>
+    </div>
+
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- モーダル A：遊び方・操作説明（3ステップ図解）                          -->
+  <!-- ===================================================================== -->
+  <div id="howto-modal" class="absolute inset-0 bg-black/80 backdrop-blur-xs z-50 hidden items-center justify-center p-3 overflow-y-auto">
+    <div class="washi-bg w-full rounded-2xl border-4 border-[#6e472b] shadow-2xl p-4 sm:p-5 my-auto">
+      <div class="text-center border-b-2 border-amber-900/20 pb-2.5 mb-3">
+        <span class="text-[11px] font-bold bg-amber-800 text-amber-100 px-2.5 py-0.5 rounded-full">かんたん3ステップ</span>
+        <h3 class="font-serif-jp font-bold text-lg sm:text-xl text-stone-900 mt-1">
+          📜 <ruby>遊<rt>あそ</rt></ruby>び<ruby>方<rt>かた</rt></ruby>・<ruby>操作<rt>そうさ</rt></ruby><ruby>説明<rt>せつめい</rt></ruby>
+        </h3>
+      </div>
+
+      <div class="space-y-2.5 text-left">
+        <!-- ステップ 1 -->
+        <div class="bg-white/85 rounded-xl border border-amber-800/25 p-2.5 flex items-center gap-3">
+          <div class="w-11 h-11 rounded-full bg-amber-100 border border-amber-600 flex items-center justify-center text-xl shrink-0">
+            🔍
+          </div>
+          <div>
+            <h4 class="font-bold text-stone-900 text-xs sm:text-sm"><span class="text-red-800">①</span> <ruby>部屋<rt>へや</rt></ruby>を<ruby>調<rt>しら</rt></ruby>べる</h4>
+            <p class="text-[11px] sm:text-xs text-stone-700 leading-snug">
+              <ruby>障子<rt>しょうじ</rt></ruby>や<ruby>掛<rt>か</rt></ruby>け<ruby>軸<rt>じく</rt></ruby>をタップして、<ruby>隠<rt>かく</rt></ruby>された<ruby>漢字<rt>かんじ</rt></ruby>パーツとヒントを<ruby>集<rt>あつ</rt></ruby>めよう！
+            </p>
+          </div>
+        </div>
+
+        <!-- ステップ 2 -->
+        <div class="bg-white/85 rounded-xl border border-amber-800/25 p-2.5 flex items-center gap-3">
+          <div class="w-11 h-11 rounded-full bg-amber-100 border border-amber-600 flex items-center justify-center text-xl shrink-0">
+            🧩
+          </div>
+          <div>
+            <h4 class="font-bold text-stone-900 text-xs sm:text-sm"><span class="text-red-800">②</span> パーツを<ruby>合体<rt>がったい</rt></ruby></h4>
+            <p class="text-[11px] sm:text-xs text-stone-700 leading-snug">
+              <ruby>下<rt>した</rt></ruby>の<ruby>木札<rt>きふだ</rt></ruby>を2つタップして、「<ruby>漢字<rt>かんじ</rt></ruby>を<ruby>合成<rt>ごうせい</rt></ruby>」ボタンで1つの<ruby>漢字<rt>かんじ</rt></ruby>にしよう！
+            </p>
+          </div>
+        </div>
+
+        <!-- ステップ 3 -->
+        <div class="bg-white/85 rounded-xl border border-amber-800/25 p-2.5 flex items-center gap-3">
+          <div class="w-11 h-11 rounded-full bg-amber-100 border border-amber-600 flex items-center justify-center text-xl shrink-0">
+            🚪
+          </div>
+          <div>
+            <h4 class="font-bold text-stone-900 text-xs sm:text-sm"><span class="text-red-800">③</span> <ruby>扉<rt>とびら</rt></ruby>を<ruby>開<rt>あ</rt></ruby>ける</h4>
+            <p class="text-[11px] sm:text-xs text-stone-700 leading-snug">
+              <ruby>完成<rt>かんせい</rt></ruby>した<ruby>漢字<rt>かんじ</rt></ruby>を<ruby>選<rt>えら</rt></ruby>んで、<ruby>読<rt>よ</rt></ruby>み<ruby>方<rt>かた</rt></ruby>に<ruby>合<rt>あ</rt></ruby>う<ruby>鍵穴<rt>かぎあな</rt></ruby>をタップすると<ruby>開門<rt>かいもん</rt></ruby>！
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-center text-[11px] text-stone-700 mt-2.5 bg-amber-100/90 py-1.5 px-2.5 rounded-lg border border-amber-800/15">
+        💡 <strong>第1の扉</strong>は、光るガイドに従って操作を覚えられるチュートリアルです！
+      </p>
+
+      <div class="mt-3.5">
+        <button id="howto-start-btn" onclick="confirmHowToPlay()" class="w-full min-h-[50px] rounded-xl bg-gradient-to-r from-red-700 to-amber-700 hover:from-red-600 hover:to-amber-600 active:scale-95 text-white font-bold text-base shadow-lg transition">
+          🚪 <ruby>探索<rt>たんさく</rt></ruby>を<ruby>始<rt>はじ</rt></ruby>める！
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- モーダル B：ステージ選択マップ（4章 × 5扉 ＝ 全20ステージ）             -->
+  <!-- ===================================================================== -->
+  <div id="stage-select-modal" class="absolute inset-0 bg-black/80 backdrop-blur-xs z-50 hidden items-center justify-center p-3">
+    <div class="washi-bg w-full rounded-2xl border-4 border-[#6e472b] shadow-2xl p-4 max-h-[88dvh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b-2 border-amber-900/20 pb-2.5 mb-3">
+        <div>
+          <h3 class="font-serif-jp font-bold text-lg sm:text-xl text-stone-900">
+            🗺️ ステージ<ruby>選択<rt>せんたく</rt></ruby>（全20<ruby>扉<rt>とびら</rt></ruby>）
+          </h3>
+          <p class="text-[11px] text-stone-600">好きな扉をタップしていつでも挑戦できます</p>
+        </div>
+        <button onclick="closeModal('stage-select-modal')" class="w-10 h-10 rounded-full bg-stone-200 hover:bg-stone-300 active:scale-90 text-stone-800 font-bold text-lg shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <div id="stage-select-chapters" class="space-y-3">
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- モーダル C：先輩からのヒント                                          -->
+  <!-- ===================================================================== -->
+  <div id="hint-modal" class="absolute inset-0 bg-black/75 backdrop-blur-xs z-50 hidden items-center justify-center p-3">
+    <div class="washi-bg w-full rounded-2xl border-4 border-[#6e472b] shadow-2xl p-4">
+      <div class="flex items-center gap-3 border-b-2 border-amber-900/20 pb-2.5 mb-3">
+        <svg class="w-12 h-12 rounded-2xl bg-amber-200 border-2 border-amber-800 p-1 shrink-0" viewBox="0 0 36 36" fill="none">
+          <circle cx="18" cy="18" r="17" fill="#fde68a"/>
+          <path d="M9 15C9 9.5 13 6 18 6C23 6 27 9.5 27 15C27 12 24 10 18 10C12 10 9 12 9 15Z" fill="#292524"/>
+          <circle cx="18" cy="18" r="7.5" fill="#fed7aa"/>
+          <path d="M10.5 16C11 11 14 9 18 9C22 9 25 11 25.5 16C24 13 21 12.5 18 13C15 12.5 12 13 10.5 16Z" fill="#292524"/>
+          <circle cx="15.5" cy="18" r="1" fill="#1c1917"/>
+          <circle cx="20.5" cy="18" r="1" fill="#1c1917"/>
+          <path d="M16 21.5Q18 23 20 21.5" stroke="#9a3412" stroke-width="1.3" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <span class="text-[11px] font-bold bg-amber-800 text-amber-100 px-2 py-0.5 rounded-md">先輩パートナー・<ruby>蓮<rt>れん</rt></ruby></span>
+          <h3 class="font-serif-jp font-bold text-sm sm:text-base text-stone-900 mt-0.5">「焦らなくて大丈夫。ヒントを整理しよう！」</h3>
+        </div>
+      </div>
+      <div id="hint-modal-body" class="text-stone-800 text-xs sm:text-sm leading-relaxed space-y-2 bg-white/85 p-3 rounded-xl border border-amber-900/15">
+      </div>
+      <button onclick="closeModal('hint-modal')" class="mt-3.5 w-full min-h-[48px] bg-amber-800 hover:bg-amber-700 active:scale-95 text-white font-bold py-2.5 rounded-xl shadow transition">
+        ありがとう先輩！やってみます！
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- モーダル D：開門成功！漢字図鑑カード                                  -->
+  <!-- ===================================================================== -->
+  <div id="clear-modal" class="absolute inset-0 bg-black/75 backdrop-blur-xs z-50 hidden items-center justify-center p-3">
+    <div class="washi-bg w-full rounded-2xl border-4 border-amber-700 shadow-2xl p-4 max-h-[88dvh] overflow-y-auto">
+      <div class="text-center border-b-2 border-amber-900/20 pb-2.5 mb-3">
+        <span class="inline-block bg-red-700 text-amber-50 text-[11px] font-bold px-3 py-0.5 rounded-full tracking-wider mb-1">
+          開門成功・漢字図鑑カード獲得
+        </span>
+        <h2 id="clear-modal-title" class="font-serif-jp font-bold text-lg sm:text-xl text-stone-900">
+          第1の扉 突破！
+        </h2>
+      </div>
+
+      <div id="clear-modal-cards" class="space-y-2.5"></div>
+
+      <div class="mt-4 flex flex-col gap-2">
+        <button id="next-stage-btn" onclick="goToNextStage()" class="w-full min-h-[52px] bg-gradient-to-r from-red-700 to-amber-700 hover:from-red-600 hover:to-amber-600 active:scale-95 text-white font-bold py-3 rounded-xl shadow-lg text-base transition">
+          次の扉へ進む ➔
+        </button>
+        <button onclick="closeModal('clear-modal'); openStageSelect(false);" class="w-full min-h-[44px] bg-stone-700 hover:bg-stone-600 active:scale-95 text-amber-100 font-bold py-2 rounded-xl text-xs transition">
+          🗺️ ステージ一覧へ
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- モーダル E：獲得済み漢字図鑑ノート                                    -->
+  <!-- ===================================================================== -->
+  <div id="compendium-modal" class="absolute inset-0 bg-black/75 backdrop-blur-xs z-50 hidden items-center justify-center p-3">
+    <div class="washi-bg w-full rounded-2xl border-4 border-[#6e472b] shadow-2xl p-4 max-h-[88dvh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b-2 border-amber-900/20 pb-2.5 mb-3">
+        <h3 class="font-serif-jp font-bold text-lg text-stone-900">📖 学習漢字図鑑ノート</h3>
+        <button onclick="closeModal('compendium-modal')" class="w-10 h-10 rounded-full bg-stone-200 hover:bg-stone-300 active:scale-90 text-stone-800 font-bold shrink-0">✕</button>
+      </div>
+      <div id="compendium-list" class="space-y-2.5">
+      </div>
+    </div>
+  </div>
+
+  </div><!-- /#app-shell -->
+
+  <!-- ===================================================================== -->
+  <!-- JavaScript ゲームロジック＆全20ステージデータベース                   -->
+  <!-- ===================================================================== -->
+  <script>
+    // 章データ定義
+    const CHAPTERS = [
+      { id: 1, title: "第1章【自然・会意字編】", desc: "パーツの意味を組み合わせて漢字のイメージをつかもう（第1〜5の扉）", stages: [1, 2, 3, 4, 5] },
+      { id: 2, title: "第2章【形声字・音読み編】", desc: "同じ「つくり」を持つ漢字ファミリーと音読みの法則を学ぼう（第6〜10の扉）", stages: [6, 7, 8, 9, 10] },
+      { id: 3, title: "第3章【生活・部首の意味編】", desc: "部首を見れば意味のジャンルがわかる！日常の漢字に挑戦（第11〜15の扉）", stages: [11, 12, 13, 14, 15] },
+      { id: 4, title: "第4章【新旧字体・和製漢字編】", desc: "日本の新字体と旧字体の微細な違い、日本生まれの国字を攻略！（第16〜20の扉）", stages: [16, 17, 18, 19, 20] }
+    ];
+
+    // 全20ステージデータベース
+    const STAGES = {
+      // ===================================================================
+      // 第1章【自然・会意字編】 Stages 1 - 5
+      // ===================================================================
+      1: {
+        id: 1, chapter: 1, isTutorial: true,
+        shortName: "休（やすむ）",
+        subtitle: "第1の扉：休（やすむ）",
+        goal: "【操作ガイド】光っている「障子（しょうじ）」をタップして開けてみよう！",
+        hint: `
+          <p><strong>① まずは部屋を探索：</strong>右側の光っている<strong>「障子（しょうじ）」</strong>をタップすると、木のパーツ「木」が見つかるよ。</p>
+          <p><strong>② パーツを集めて合成：</strong>左側の<strong>「旅人」</strong>から「人」を受け取り、下の合成台で「人」＋「木」を合体させよう！</p>
+        `,
+        locks: [{ id: "l1", reading: "やすむ", hintLabel: "休憩する", targetKanji: "休", unlocked: false }],
+        objects: [
+          {
+            id: "obj_shoji_1", name: "障子（しょうじ）", iconType: "shoji", xClass: "right-2 bottom-10", moved: false,
+            revealTile: { id: "t1_ki", char: "木", sub: "き・木部" },
+            desc: "障子を開けると、庭の立派な「木」のパーツが見つかった！"
+          },
+          {
+            id: "obj_traveler_1", name: "旅人（たびびと）", iconType: "traveler", xClass: "left-2 bottom-8", moved: false,
+            revealTile: { id: "t1_hito", char: "人", sub: "ひと・人部" },
+            desc: "疲れた旅人から「人」のパーツを受け取った！"
+          }
+        ],
+        recipes: [
+          { parts: ["人", "木"], result: { id: "k_yasumu", char: "休", sub: "やすむ", isComplete: true }, message: "✨ 合成成功！「人」＋「木」＝「休（やすむ）」！" }
+        ],
+        learnedCards: [{
+          kanji: "休", category: "会意字（かいいじ）・意味の組み合わせ",
+          onyomi: "キュウ（休日 きゅうじつ・休憩 きゅうけい）",
+          kunyomi: "やす・む（休む やすむ・夏休み なつやすみ）",
+          explanation: "「人（亻）」が「木」に寄りかかり、木陰でひと休みする様子から生まれた会意字です。",
+          exampleJp: "日曜日は家でゆっくり休みます。"
+        }]
+      },
+
+      2: {
+        id: 2, chapter: 1,
+        shortName: "明（あかるい）",
+        subtitle: "第2の扉：明（あかるい）",
+        goal: "部屋の中の「日」と「月」を見つけて、「あかるい」と読む漢字を作ろう！",
+        hint: `
+          <p><strong>① 部屋を探索しよう：</strong>左の<strong>「燭台（しょくだい）」</strong>に火を灯し、右の<strong>「丸窓（まるまど）」</strong>を覗いてみよう。</p>
+          <p><strong>② 会意字のイメージ：</strong>太陽（日）と月（月）が2つ揃うと、とても「あかるい」よね！</p>
+        `,
+        locks: [{ id: "l2", reading: "あかるい", hintLabel: "光が満ちている", targetKanji: "明", unlocked: false }],
+        objects: [
+          {
+            id: "obj_candle_2", name: "燭台（しょくだい）", iconType: "lantern", xClass: "left-2 bottom-10", moved: false,
+            revealTile: { id: "t2_hi", char: "日", sub: "ひ・太陽" },
+            desc: "燭台に明かりが灯り、「日」のパーツが浮かび上がった！"
+          },
+          {
+            id: "obj_window_2", name: "丸窓（まるまど）", iconType: "window_moon", xClass: "right-2 top-14", moved: false,
+            revealTile: { id: "t2_tsuki", char: "月", sub: "つき・夜空" },
+            desc: "丸窓を開けると美しい三日月が見え、「月」のパーツを手に入れた！"
+          },
+          {
+            id: "obj_cushion_2", name: "座布団（ざぶとん）", iconType: "cushion", xClass: "right-2 bottom-8", moved: false,
+            isClueOnly: true,
+            desc: "【手がかり】座布団のメモ：「太陽と月の光が合わされば、夜でも昼のように明るい」"
+          }
+        ],
+        recipes: [
+          { parts: ["日", "月"], result: { id: "k_akarui", char: "明", sub: "あかるい", isComplete: true }, message: "✨ 合成成功！「日」＋「月」＝「明（あかるい）」！" }
+        ],
+        learnedCards: [{
+          kanji: "明", category: "会意字（かいいじ）・天体の組み合わせ",
+          onyomi: "メイ・ミョウ（説明 せつめい・明日 あした）",
+          kunyomi: "あか・るい（明るい あかるい・明かり あかり）",
+          explanation: "昼を照らす「日（太陽）」と夜を照らす「月」を組み合わせ、「あかるい」という意味を表します。",
+          exampleJp: "この部屋は窓が大きくてとても明るいです。"
+        }]
+      },
+
+      3: {
+        id: 3, chapter: 1,
+        shortName: "森（もり）",
+        subtitle: "第3の扉：森（もり）",
+        goal: "3つの「木」を集めて順番に合成し、「もり」という漢字を作ろう！",
+        hint: `
+          <p><strong>① 2段階合成にチャレンジ！</strong>部屋にある3つの盆栽・植木鉢から<strong>「木」を3枚</strong>集めよう。</p>
+          <p><strong>② まず「木」＋「木」＝「林（はやし）」</strong>を作り、次に<strong>「林」＋「木」＝「森（もり）」</strong>へ進化させよう！</p>
+        `,
+        locks: [{ id: "l3", reading: "もり", hintLabel: "木がたくさん茂る場所", targetKanji: "森", unlocked: false }],
+        objects: [
+          {
+            id: "obj_tree_3a", name: "松の盆栽", iconType: "bonsai", xClass: "left-2 bottom-8", moved: false,
+            revealTile: { id: "t3_ki1", char: "木", sub: "き（1枚目）" },
+            desc: "松の盆栽から1枚目の「木」を手に入れた！"
+          },
+          {
+            id: "obj_tree_3b", name: "竹の鉢植え", iconType: "bonsai", xClass: "right-2 bottom-8", moved: false,
+            revealTile: { id: "t3_ki2", char: "木", sub: "き（2枚目）" },
+            desc: "鉢植えから2枚目の「木」を手に入れた！"
+          },
+          {
+            id: "obj_scroll_3", name: "山林の掛け軸", iconType: "scroll", xClass: "left-2 top-14", moved: false,
+            revealTile: { id: "t3_ki3", char: "木", sub: "き（3枚目）" },
+            desc: "掛け軸の裏から3枚目の「木」が見つかった！2つずつ合体させよう！"
+          }
+        ],
+        recipes: [
+          { parts: ["木", "木"], result: { id: "t3_hayashi", char: "林", sub: "はやし（途中）", isComplete: false }, message: "🌱 「木」＋「木」＝「林」になった！さらにもう1つの「木」と合体させよう！" },
+          { parts: ["林", "木"], result: { id: "k_mori", char: "森", sub: "もり", isComplete: true }, message: "🌲 合成成功！「林」＋「木」＝「森（もり）」が完成！" }
+        ],
+        learnedCards: [{
+          kanji: "森", category: "会意字（かいいじ）・同字の重ね合わせ",
+          onyomi: "シン（森林 しんりん）",
+          kunyomi: "もり（森 もり・青森 あおもり）",
+          explanation: "木が2本で「林（はやし）」、3本集まって深く木々が生い茂る「森（もり）」を表します。",
+          exampleJp: "休日は緑豊かな森の中を散歩します。"
+        }]
+      },
+
+      4: {
+        id: 4, chapter: 1,
+        shortName: "岩（いわ）",
+        subtitle: "第4の扉：岩（いわ）",
+        goal: "自然のパーツを組み合わせて、「いわ」という漢字を作ろう！",
+        hint: `
+          <p><strong>① 部屋を探索：</strong>床にある<strong>「庭石（にわいし）」</strong>と、壁の<strong>「山水画（さんすいが）」</strong>を調べてみよう。</p>
+          <p><strong>② 組み合わせ：</strong>「山」にある大きな「石」を組み合わせると「岩（いわ）」になるよ！</p>
+        `,
+        locks: [{ id: "l4", reading: "いわ", hintLabel: "山にある大きな石", targetKanji: "岩", unlocked: false }],
+        objects: [
+          {
+            id: "obj_stone_4", name: "庭石（にわいし）", iconType: "stone", xClass: "left-2 bottom-8", moved: false,
+            revealTile: { id: "t4_ishi", char: "石", sub: "いし・石部" },
+            desc: "ずっしり重い庭石の下から「石」のパーツを見つけた！"
+          },
+          {
+            id: "obj_scroll_4", name: "山水画の掛け軸", iconType: "scroll", xClass: "right-2 top-14", moved: false,
+            revealTile: { id: "t4_yama", char: "山", sub: "やま・山冠" },
+            desc: "山水画に描かれた高い峰から「山」のパーツを手に入れた！"
+          },
+          {
+            id: "obj_box_4", name: "小さな木箱", iconType: "box", xClass: "right-2 bottom-8", moved: false,
+            revealTile: { id: "t4_kawa", char: "川", sub: "かわ・ダミー" },
+            desc: "木箱の中から「川」のパーツが出てきた。（今回は使わないかも？）"
+          }
+        ],
+        recipes: [
+          { parts: ["山", "石"], result: { id: "k_iwa", char: "岩", sub: "いわ", isComplete: true }, message: "✨ 合成成功！「山」＋「石」＝「岩（いわ）」！" }
+        ],
+        wrongCombos: [
+          { parts: ["山", "川"], message: "「山」と「川」は自然の言葉ですが、1文字の漢字にはなりません。「石」と合わせてみよう！" }
+        ],
+        learnedCards: [{
+          kanji: "岩", category: "会意字（かいいじ）・上下構造（山冠）",
+          onyomi: "ガン（岩石 がんせき・溶岩 ようがん）",
+          kunyomi: "いわ（岩 いわ・岩場 いわば）",
+          explanation: "「山」と「石」を上下に組み合わせ、山の斜面にあるゴツゴツした大きな石（岩）を表します。",
+          exampleJp: "波が大きな岩にぶつかっています。"
+        }]
+      },
+
+      5: {
+        id: 5, chapter: 1, isBoss: true,
+        shortName: "鳴（なく）",
+        subtitle: "第5の扉【第1章ボス】：鳴（なく）",
+        goal: "【第1章まとめ】部屋の手がかりを頼りに、「なく（鳥の声）」を表す漢字を作ろう！",
+        hint: `
+          <p><strong>① 部屋を探索：</strong>左の<strong>「鳥かご」</strong>と、右の<strong>「風鈴（ふうりん）」</strong>、机の<strong>「メモ」</strong>を調べよう。</p>
+          <p><strong>② 漢字の成り立ち：</strong>「鳥」が「口」を開けて美しい声でさえずる様子＝「鳴（なく）」だよ！</p>
+        `,
+        locks: [{ id: "l5", reading: "なく", hintLabel: "鳥や動物が声を出す", targetKanji: "鳴", unlocked: false }],
+        objects: [
+          {
+            id: "obj_cage_5", name: "鳥かご", iconType: "birdcage", xClass: "left-2 bottom-10", moved: false,
+            revealTile: { id: "t5_tori", char: "鳥", sub: "とり・鳥部" },
+            desc: "鳥かごの中から「鳥」のパーツを見つけた！"
+          },
+          {
+            id: "obj_bell_5", name: "音色の風鈴", iconType: "lantern", xClass: "right-2 top-14", moved: false,
+            revealTile: { id: "t5_kuchi", char: "口", sub: "くちへん・声" },
+            desc: "チリンと鳴る風鈴から「口」のパーツを手に入れた！"
+          },
+          {
+            id: "obj_tea_5", name: "湯呑みとメモ", iconType: "teacup", xClass: "right-2 bottom-8", moved: false,
+            isClueOnly: true,
+            desc: "【手がかり】メモ：「朝になると、小鳥たちが口を大きく開けて楽しそうに鳴いている」"
+          }
+        ],
+        recipes: [
+          { parts: ["口", "鳥"], result: { id: "k_naku", char: "鳴", sub: "なく", isComplete: true }, message: "🎉 第1章突破！「口」＋「鳥」＝「鳴（なく）」が完成！" }
+        ],
+        learnedCards: [{
+          kanji: "鳴", category: "会意字（かいいじ）・第1章ボス漢字",
+          onyomi: "メイ（悲鳴 ひめい・共鳴 きょうめい）",
+          kunyomi: "な・く／な・る（鳴く なく・鳴る なる）",
+          explanation: "「口」と「鳥」を組み合わせ、鳥が口を開けて声を出す（鳴く）ことから、音が出る意味にも広がりました。",
+          exampleJp: "森の中で美しい小鳥が鳴いています。"
+        }]
+      },
+
+      // ===================================================================
+      // 第2章【形声字・音読み編】 Stages 6 - 10
+      // ===================================================================
+      6: {
+        id: 6, chapter: 2,
+        shortName: "晴（はれる）",
+        subtitle: "第6の扉：晴（はれる）",
+        goal: "扉中央の「青」と適切な部首を組み合わせて、「はれる」を作ろう！",
+        hint: `
+          <p><strong>① まず扉の石板：</strong>扉中央の<strong>「青」</strong>をクリックして入手しよう。</p>
+          <p><strong>② 同じ音読み「セイ」の仲間：</strong>「青」に<strong>「日（太陽）」</strong>をつけると天気の「晴（はれる）」、<strong>「氵（水）」</strong>だと「清（きよい）」、<strong>「忄（心）」</strong>だと「情（じょう）」になるよ！</p>
+        `,
+        centerPlaque: { char: "青", count: 1, taken: false },
+        locks: [{ id: "l6", reading: "はれる", hintLabel: "雲がなくなり太陽が出る", targetKanji: "晴", unlocked: false }],
+        objects: [
+          {
+            id: "obj_win_6", name: "障子窓（天気）", iconType: "window_sun", xClass: "left-2 top-14", moved: false,
+            revealTile: { id: "t6_hi", char: "日", sub: "にちへん・太陽" },
+            desc: "窓を開けると眩しい太陽が差し込み、「日」の部首を手に入れた！"
+          },
+          {
+            id: "obj_tea_6", name: "水差し", iconType: "vase", xClass: "right-2 bottom-8", moved: false,
+            revealTile: { id: "t6_sanzui", char: "氵", sub: "さんずい・水" },
+            desc: "水差しのそばで「氵（さんずい）」を見つけた。"
+          },
+          {
+            id: "obj_scroll_6", name: "心の掛け軸", iconType: "scroll", xClass: "right-2 top-14", moved: false,
+            revealTile: { id: "t6_risshin", char: "忄", sub: "りっしんべん・心" },
+            desc: "掛け軸から「忄（りっしんべん）」を見つけた。"
+          }
+        ],
+        recipes: [
+          { parts: ["日", "青"], result: { id: "k_hareru", char: "晴", sub: "はれる", isComplete: true }, message: "✨ 合成成功！「日」＋「青」＝「晴（はれる）」！" },
+          { parts: ["氵", "青"], result: { id: "k_kiyoi", char: "清", sub: "きよい", isComplete: true }, message: "💡 『清（せい・きよい）』も「青」仲間の正しい漢字ですが、鍵は「はれる」ですよ！" },
+          { parts: ["忄", "青"], result: { id: "k_jou", char: "情", sub: "じょう", isComplete: true }, message: "💡 『情（じょう・なさけ）』も正しい漢字ですが、天気を意味する部首を選びましょう！" }
+        ],
+        learnedCards: [{
+          kanji: "晴", category: "形声字（けいせいじ）・音符「青（セイ）」",
+          onyomi: "セイ（晴天 せいてん・快晴 かいせい）",
+          kunyomi: "は・れる（晴れる はれる・晴れ はれ）",
+          explanation: "「青」が音読み（セイ）を表し、部首の「日（太陽）」が天気に関する意味を表しています。",
+          exampleJp: "明日はきっと晴れると思います。"
+        }]
+      },
+
+      7: {
+        id: 7, chapter: 2,
+        shortName: "時（とけい）",
+        subtitle: "第7の扉：時（＿＿計・とけい）",
+        goal: "「＿＿計（とけい）」に入る漢字を、「寺」の石板と部首から作ろう！",
+        hint: `
+          <p><strong>① 「寺」ファミリーの漢字：</strong>「寺」を音符（ジ・シ）に持つ漢字はたくさんあるよ！</p>
+          <p>・<strong>日 ＋ 寺 ＝ 時</strong>（時間・時計）<br>・<strong>彳 ＋ 寺 ＝ 待</strong>（待つ）<br>・<strong>扌 ＋ 寺 ＝ 持</strong>（持つ）</p>
+        `,
+        centerPlaque: { char: "寺", count: 1, taken: false },
+        locks: [{ id: "l7", reading: "＿＿計（とけい）", hintLabel: "時刻を知る道具", targetKanji: "時", unlocked: false }],
+        objects: [
+          {
+            id: "obj_clock_7", name: "柱時計（はしらどけい）", iconType: "clock", xClass: "left-2 top-14", moved: false,
+            revealTile: { id: "t7_hi", char: "日", sub: "にちへん・時間" },
+            desc: "柱時計の文字盤から「日」の部首を手に入れた！"
+          },
+          {
+            id: "obj_broom_7", name: "ほうき（手道具）", iconType: "broom", xClass: "right-2 bottom-8", moved: false,
+            revealTile: { id: "t7_te", char: "扌", sub: "てへん・動作" },
+            desc: "ほうきのそばで「扌（てへん）」を見つけた。"
+          },
+          {
+            id: "obj_traveler_7", name: "待つ旅人", iconType: "traveler", xClass: "left-2 bottom-8", moved: false,
+            revealTile: { id: "t7_gyounin", char: "彳", sub: "ぎょうにんべん" },
+            desc: "旅人から「彳（ぎょうにんべん）」を受け取った。"
+          }
+        ],
+        recipes: [
+          { parts: ["日", "寺"], result: { id: "k_toki", char: "時", sub: "じ・とき", isComplete: true }, message: "✨ 合成成功！「日」＋「寺」＝「時（とけい）」！" },
+          { parts: ["彳", "寺"], result: { id: "k_matsu", char: "待", sub: "まつ", isComplete: true }, message: "💡 『待（まつ）』も「寺」ファミリーですが、鍵は「＿＿計（とけい）」ですよ！" },
+          { parts: ["扌", "寺"], result: { id: "k_motsu", char: "持", sub: "もつ", isComplete: true }, message: "💡 『持（もつ）』も「寺」ファミリーですが、時間に関わる部首を選びましょう！" }
+        ],
+        learnedCards: [{
+          kanji: "時", category: "形声字（けいせいじ）・音符「寺（ジ）」",
+          onyomi: "ジ（時間 じかん・時計 とけい ※熟字訓）",
+          kunyomi: "とき（時 とき・時々 ときどき）",
+          explanation: "太陽の動き（日）で時刻を測ることから、「日」に音を表す「寺」を組み合わせて「時」が作られました。",
+          exampleJp: "駅前の大きな時計の下で待ち合わせましょう。"
+        }]
+      },
+
+      8: {
+        id: 8, chapter: 2,
+        shortName: "抱（だく）",
+        subtitle: "第8の扉：抱（だく）",
+        goal: "「包」の石板と適切な部首を組み合わせて、「だく」を作ろう！",
+        hint: `
+          <p><strong>① 「包」ファミリーの比較：</strong></p>
+          <p>・<strong>扌（手）＋ 包 ＝ 抱</strong>（腕で抱く・抱える）<br>・<strong>氵（水）＋ 包 ＝ 泡</strong>（水の泡）<br>・<strong>𩙿（食）＋ 包 ＝ 飽</strong>（食べ飽きる）</p>
+        `,
+        centerPlaque: { char: "包", count: 1, taken: false },
+        locks: [{ id: "l8", reading: "だく", hintLabel: "両腕で優しくかかえ持つ", targetKanji: "抱", unlocked: false }],
+        objects: [
+          {
+            id: "obj_cushion_8", name: "座布団", iconType: "cushion", xClass: "left-2 bottom-8", moved: false,
+            revealTile: { id: "t8_te", char: "扌", sub: "てへん・腕や手" },
+            desc: "座布団の上から「扌（てへん）」を見つけた！"
+          },
+          {
+            id: "obj_vase_8", name: "水鉢（みずばち）", iconType: "vase", xClass: "right-2 bottom-8", moved: false,
+            revealTile: { id: "t8_sanzui", char: "氵", sub: "さんずい・水" },
+            desc: "水鉢のそばで「氵（さんずい）」を見つけた。"
+          },
+          {
+            id: "obj_tea_8", name: "お菓子の皿", iconType: "teacup", xClass: "right-2 top-14", moved: false,
+            revealTile: { id: "t8_shoku", char: "𩙿", sub: "しょくへん・食事" },
+            desc: "お菓子の皿から「𩙿（しょくへん）」を見つけた。"
+          }
+        ],
+        recipes: [
+          { parts: ["扌", "包"], result: { id: "k_daku", char: "抱", sub: "だく", isComplete: true }, message: "✨ 合成成功！「扌」＋「包」＝「抱（だく）」！" },
+          { parts: ["氵", "包"], result: { id: "k_awa", char: "泡", sub: "あわ", isComplete: true }, message: "💡 『泡（あわ）』も「包」の仲間ですが、腕で抱く動作を表す部首を選びましょう！" },
+          { parts: ["𩙿", "包"], result: { id: "k_akiru", char: "飽", sub: "あきる", isComplete: true }, message: "💡 『飽（あきる）』も「包」の仲間ですが、鍵は「だく」ですよ！" }
+        ],
+        learnedCards: [{
+          kanji: "抱", category: "形声字（けいせいじ）・音符「包（ホウ）」",
+          onyomi: "ホウ（抱負 ほうふ・介抱 かいほう）",
+          kunyomi: "だ・く／かか・える（抱く だく・抱える かかえる）",
+          explanation: "手や腕（扌）で相手を包み込む（包）ことから、「だく・かかえる」という意味になります。",
+          exampleJp: "お母さんが赤ちゃんを優しく抱いています。"
+        }]
+      },
+
+      9: {
+        id: 9, chapter: 2,
+        shortName: "飯（ごはん）",
+        subtitle: "第9の扉：飯（ご＿＿・ごはん）",
+        goal: "「ご＿＿（ごはん）」に入る漢字を、「反」の石板と部首から作ろう！",
+        hint: `
+          <p><strong>① 「反」を音符（ハン・バン）に持つ漢字：</strong></p>
+          <p>・<strong>𩙿（食）＋ 反 ＝ 飯</strong>（ご飯・食事）<br>・<strong>土 ＋ 反 ＝ 坂</strong>（坂道）<br>・<strong>木 ＋ 反 ＝ 板</strong>（木の板）</p>
+        `,
+        centerPlaque: { char: "反", count: 1, taken: false },
+        locks: [{ id: "l9", reading: "ご＿＿（ごはん）", hintLabel: "炊きたてのお米・食事", targetKanji: "飯", unlocked: false }],
+        objects: [
+          {
+            id: "obj_pot_9", name: "お釜（おかま）", iconType: "ricepot", xClass: "left-2 bottom-8", moved: false,
+            revealTile: { id: "t9_shoku", char: "𩙿", sub: "しょくへん・食事", isSvgShinjitai: true },
+            desc: "湯気の立つお釜から「𩙿（しょくへん）」を見つけた！"
+          },
+          {
+            id: "obj_stone_9", name: "土の鉢", iconType: "stone", xClass: "right-2 bottom-8", moved: false,
+            revealTile: { id: "t9_tsuchi", char: "土", sub: "つちへん・地面" },
+            desc: "鉢のそばで「土（つちへん）」を見つけた。"
+          },
+          {
+            id: "obj_cabinet_9", name: "木の棚", iconType: "cabinet", xClass: "right-2 top-14", moved: false,
+            revealTile: { id: "t9_ki", char: "木", sub: "きへん・木材" },
+            desc: "木の棚から「木（きへん）」を見つけた。"
+          }
+        ],
+        recipes: [
+          { parts: ["𩙿", "反"], result: { id: "k_meshi", char: "飯", sub: "はん・めし", isComplete: true }, message: "✨ 合成成功！「𩙿」＋「反」＝「飯（ごはん）」！" },
+          { parts: ["土", "反"], result: { id: "k_saka", char: "坂", sub: "さか", isComplete: true }, message: "💡 『坂（さか）』も「反」ファミリーですが、食事を表す部首を選びましょう！" },
+          { parts: ["木", "反"], result: { id: "k_ita", char: "板", sub: "いた", isComplete: true }, message: "💡 『板（いた）』も「反」ファミリーですが、鍵は「ご＿＿（ごはん）」ですよ！" }
+        ],
+        learnedCards: [{
+          kanji: "飯", category: "形声字（けいせいじ）・音符「反（ハン）」",
+          onyomi: "ハン（ご飯 ごはん・朝飯 あさはん）",
+          kunyomi: "めし（飯 めし・昼飯 ひるめし）",
+          explanation: "食べ物（𩙿）に音を表す「反（ハン）」を組み合わせ、炊いたお米や食事を表す漢字です。",
+          exampleJp: "毎日朝ごはんをしっかり食べます。"
+        }]
+      },
+
+      10: {
+        id: 10, chapter: 2, isBoss: true,
+        shortName: "空・紅（二重ロック）",
+        subtitle: "第10の扉【第2章ボス】：二重ロック扉",
+        goal: "【二重ロック】「工」の石板2枚を使い、「そら」と「こうちゃ」の両方を解錠しよう！",
+        hint: `
+          <p><strong>① 「工（コウ）」を音符に持つ2つの漢字を作ろう！</strong></p>
+          <p>・<strong>穴（あなかんむり）＋ 工 ＝ 空</strong>（そら・空気）<br>・<strong>糸（いとへん）＋ 工 ＝ 紅</strong>（こうちゃ・紅白）</p>
+          <p>扉中央の「工」をクリックして2枚手に入れてから、それぞれ合成しよう！</p>
+        `,
+        centerPlaque: { char: "工", count: 2, taken: false },
+        locks: [
+          { id: "l10_1", reading: "そら", hintLabel: "雲が浮かぶ青い空間", targetKanji: "空", unlocked: false },
+          { id: "l10_2", reading: "＿＿茶（こうちゃ）", hintLabel: "赤い色のお茶", targetKanji: "紅", unlocked: false }
+        ],
+        objects: [
+          {
+            id: "obj_win_10", name: "天窓（てんまど）", iconType: "window_sun", xClass: "left-2 top-14", moved: false,
+            revealTile: { id: "t10_ana", char: "穴", sub: "あなかんむり" },
+            desc: "天窓を見上げると「穴（あなかんむり）」が見つかった！"
+          },
+          {
+            id: "obj_tea_10", name: "ティーカップ", iconType: "teacup", xClass: "right-2 bottom-8", moved: false,
+            revealTile: { id: "t10_ito", char: "糸", sub: "いとへん・色彩" },
+            desc: "カップの敷物から「糸（いとへん）」を見つけた！"
+          },
+          {
+            id: "obj_vase_10", name: "水瓶", iconType: "vase", xClass: "left-2 bottom-8", moved: false,
+            revealTile: { id: "t10_sanzui", char: "氵", sub: "さんずい・ダミー" },
+            desc: "水瓶のそばで「氵（さんずい）」を見つけた。（「江」になるけれど今回は違うみたい）"
+          }
+        ],
+        recipes: [
+          { parts: ["穴", "工"], result: { id: "k_sora", char: "空", sub: "そら・くう", isComplete: true }, message: "✨ 合成成功！「穴」＋「工」＝「空（そら）」！" },
+          { parts: ["糸", "工"], result: { id: "k_beni", char: "紅", sub: "こう・べに", isComplete: true }, message: "✨ 合成成功！「糸」＋「工」＝「紅（こうちゃ）」！" },
+          { parts: ["氵", "工"], result: { id: "k_kawa", char: "江", sub: "え・こう", isComplete: true }, message: "💡 『江（こう・え）』も「工」の仲間ですが、扉の鍵は「そら」と「こうちゃ」ですよ！" }
+        ],
+        learnedCards: [
+          {
+            kanji: "空", category: "形声字（けいせいじ）・音符「工（コウ・クウ）」",
+            onyomi: "クウ（空気 くうき・空港 くうこう）",
+            kunyomi: "そら／あ・く（青空 あおぞら・空く あく）",
+            explanation: "突き抜けた空間を表す「穴」に音符「工」を組み合わせ、大空やからっぽの意味を表します。",
+            exampleJp: "今日は雲ひとつない青い空が広がっています。"
+          },
+          {
+            kanji: "紅", category: "形声字（けいせいじ）・音符「工（コウ）」",
+            onyomi: "コウ・ク（紅茶 こうちゃ・紅葉 こうよう）",
+            kunyomi: "べに／くれない（口紅 くちべに）",
+            explanation: "布や糸を鮮やかな紅色に染めることから、「糸」に音符「工」を組み合わせて作られました。",
+            exampleJp: "午後に温かい紅茶を一杯飲みました。"
+          }
+        ]
+      },
+
+      // ===================================================================
+      // 第3章【生活・部首の意味編】 Stages 11 - 15
+      // ===================================================================
+      11: {
+        id: 11, chapter: 3,
+        shortName: "鮭（さけ）",
+        subtitle: "第11の扉：鮭（さけ）",
+        goal: "お寿司屋さんのメニューをヒントに、「さけ」を表す魚へんの漢字を作ろう！",
+        hint: `
+          <p><strong>① 「魚へん」の漢字を見分けよう！</strong></p>
+          <p>・<strong>魚 ＋ 圭 ＝ 鮭</strong>（さけ・サーモン）<br>・<strong>魚 ＋ 周 ＝ 鯛</strong>（たい）<br>・<strong>魚 ＋ 青 ＝ 鯖</strong>（さば）</p>
+        `,
+        centerPlaque: { char: "魚", count: 1, taken: false },
+        locks: [{ id: "l11", reading: "さけ", hintLabel: "おにぎりやお寿司で人気の赤い身のお魚", targetKanji: "鮭", unlocked: false }],
+        objects: [
+          {
+            id: "obj_scroll_11", name: "お品書き", iconType: "scroll", xClass: "left-2 top-14", moved: false,
+            revealTile: { id: "t11_kei", char: "圭", sub: "けい・つくり" },
+            desc: "お品書きの「本日のおすすめ：サーモン（さけ）」の横から「圭」を見つけた！"
+          },
+          {
+            id: "obj_plate_11", name: "湯呑み", iconType: "teacup", xClass: "right-2 bottom-8", moved: false,
+            revealTile: { id: "t11_shuu", char: "周", sub: "しゅう・ダミー" },
+            desc: "湯呑みの模様から「周」を見つけた。（魚＋周＝鯛 たい）"
+          },
+          {
+            id: "obj_box_11", name: "木箱", iconType: "box", xClass: "left-2 bottom-8", moved: false,
+            revealTile: { id: "t11_ao", char: "青", sub: "せい・ダミー" },
+            desc: "木箱から「青」を見つけた。（魚＋青＝鯖 さば）"
+          }
+        ],
+        recipes: [
+          { parts: ["魚", "圭"], result: { id: "k_sake", char: "鮭", sub: "さけ", isComplete: true }, message: "✨ 合成成功！「魚」＋「圭」＝「鮭（さけ）」！" },
+          { parts: ["魚", "周"], result: { id: "k_tai", char: "鯛", sub: "たい", isComplete: true }, message: "💡 『鯛（たい）』も魚へんの漢字ですが、鍵は「さけ」ですよ！" },
+          { parts: ["魚", "青"], result: { id: "k_saba", char: "鯖", sub: "さば", isComplete: true }, message: "💡 『鯖（さば）』は青い背中の魚！鍵は「さけ」ですよ！" }
+        ],
+        learnedCards: [{
+          kanji: "鮭", category: "部首の分類・魚へん（うおへん）",
+          onyomi: "ケイ（鮭魚 けいぎょ）",
+          kunyomi: "さけ・しゃけ（鮭弁当 さけべんとう・紅鮭 べにざけ）",
+          explanation: "魚へんの漢字はすべて魚介類を表します。日本では「さけ」または「しゃけ」と読みます。",
+          exampleJp: "朝ごはんに焼いた鮭とお味噌汁を食べました。"
+        }]
+      },
+
+      12: {
+        id: 12, chapter: 3,
+        shortName: "痛（いたい）",
+        subtitle: "第12の扉：痛（いたい）",
+        goal: "病気やケガを表す部首「疒（やまいだれ）」を使って、「いたい」を作ろう！",
+        hint: `
+          <p><strong>① 「疒（やまいだれ）」の意味：</strong>ベッドに人が横たわる形から生まれ、病気や症状を表す部首だよ。</p>
+          <p><strong>② 組み合わせ：</strong>救急箱の<strong>「疒」</strong>＋ 掛け軸の<strong>「甬」</strong> ＝ <strong>「痛（いたい）」</strong>！</p>
+        `,
+        locks: [{ id: "l12", reading: "いたい", hintLabel: "ケガや病気でズキズキする", targetKanji: "痛", unlocked: false }],
+        objects: [
+          {
+            id: "obj_box_12", name: "救急箱", iconType: "firstaid", xClass: "left-2 bottom-8", moved: false,
+            revealTile: { id: "t12_yamai", char: "疒", sub: "やまいだれ・病気" },
+            desc: "救急箱の中から病気を表す部首「疒（やまいだれ）」を見つけた！"
+          },
+          {
+            id: "obj_scroll_12", name: "健康の掛け軸", iconType: "scroll", xClass: "right-2 top-14", moved: false,
+            revealTile: { id: "t12_you", char: "甬", sub: "よう・つくり" },
+            desc: "掛け軸の中から「甬」のパーツを見つけた！"
+          },
+          {
+            id: "obj_cushion_12", name: "座布団", iconType: "cushion", xClass: "right-2 bottom-8", moved: false,
+            revealTile: { id: "t12_hei", char: "丙", sub: "へい・ダミー" },
+            desc: "座布団の下から「丙」を見つけた。（疒＋丙＝病 びょうき）"
+          }
+        ],
+        recipes: [
+          { parts: ["疒", "甬"], result: { id: "k_itai", char: "痛", sub: "いたい", isComplete: true }, message: "✨ 合成成功！「疒」＋「甬」＝「痛（いたい）」！" },
+          { parts: ["疒", "丙"], result: { id: "k_yamai", char: "病", sub: "びょう・やまい", isComplete: true }, message: "💡 『病（びょうき）』もやまいだれの漢字ですが、鍵は「いたい」ですよ！" }
+        ],
+        learnedCards: [{
+          kanji: "痛", category: "部首の分類・やまいだれ（疒）",
+          onyomi: "ツウ（頭痛 ずつう・腹痛 ふくつう）",
+          kunyomi: "いた・い／いた・む（痛い いたい・痛み いたみ）",
+          explanation: "「疒（やまいだれ）」がつく漢字は「病・痛・疲・熱」など、体調や症状に関わる意味を持ちます。",
+          exampleJp: "昨日から少し頭が痛いです。"
+        }]
+      },
+
+      13: {
+        id: 13, chapter: 3,
+        shortName: "雪（ゆき）",
+        subtitle: "第13の扉：雪（ゆき）",
+        goal: "空や天気を表す部首「雨（あめかんむり）」を使って、「ゆき」を作ろう！",
+        hint: `
+          <p><strong>① 「雨（あめかんむり）」の漢字ファミリー：</strong></p>
+          <p>・<strong>雨 ＋ ヨ ＝ 雪</strong>（ゆき）<br>・<strong>雨 ＋ 云 ＝ 雲</strong>（くも）<br>・<strong>雨 ＋ 田 ＝ 雷</strong>（かみなり）</p>
+        `,
+        centerPlaque: { char: "雨", count: 1, taken: false },
+        locks: [{ id: "l13", reading: "ゆき", hintLabel: "冬に空から降る白い結晶", targetKanji: "雪", unlocked: false }],
+        objects: [
+          {
+            id: "obj_win_13", name: "冬の窓", iconType: "window_snow", xClass: "left-2 top-14", moved: false,
+            revealTile: { id: "t13_yo", char: "ヨ", sub: "ヨ・つくり" },
+            desc: "冷たい窓ガラスに指で「ヨ」の文字が浮かび上がった！"
+          },
+          {
+            id: "obj_scroll_13", name: "風景画", iconType: "scroll", xClass: "right-2 top-14", moved: false,
+            revealTile: { id: "t13_un", char: "云", sub: "うん・ダミー" },
+            desc: "風景画から「云」を見つけた。（雨＋云＝雲 くも）"
+          },
+          {
+            id: "obj_box_13", name: "木箱", iconType: "box", xClass: "right-2 bottom-8", moved: false,
+            revealTile: { id: "t13_ta", char: "田", sub: "た・ダミー" },
+            desc: "木箱から「田」を見つけた。（雨＋田＝雷 かみなり）"
+          }
+        ],
+        recipes: [
+          { parts: ["雨", "ヨ"], result: { id: "k_yuki", char: "雪", sub: "ゆき", isComplete: true }, message: "✨ 合成成功！「雨」＋「ヨ」＝「雪（ゆき）」！" },
+          { parts: ["雨", "云"], result: { id: "k_kumo", char: "雲", sub: "くも", isComplete: true }, message: "💡 『雲（くも）』もあめかんむりの漢字ですが、鍵は「ゆき」ですよ！" },
+          { parts: ["雨", "田"], result: { id: "k_kaminari", char: "雷", sub: "かみなり", isComplete: true }, message: "💡 『雷（かみなり）』も天気の漢字ですが、鍵は「ゆき」ですよ！" }
+        ],
+        learnedCards: [{
+          kanji: "雪", category: "部首の分類・あめかんむり（雨）",
+          onyomi: "セツ（新雪 しんせつ・除雪 じょせつ）",
+          kunyomi: "ゆき（雪 ゆき・雪だるま ゆきだるま）",
+          explanation: "「雨（あめかんむり）」は雨・雪・雲・雷・霧など、空から降るものや気象現象を表します。",
+          exampleJp: "北海道では冬になるとたくさん雪が降ります。"
+        }]
+      },
+
+      14: {
+        id: 14, chapter: 3,
+        shortName: "鍵（かぎ）",
+        subtitle: "第14の扉：鍵（かぎ）",
+        goal: "金属を表す部首「金（かねへん）」を使って、「かぎ」を作ろう！",
+        hint: `
+          <p><strong>① 「金（かねへん）」の意味：</strong>鉄・銀・銅・鏡・鍵など、金属で作られた道具を表すよ。</p>
+          <p><strong>② 組み合わせ：</strong>宝箱の<strong>「金」</strong>＋ 建築の掛け軸の<strong>「建」</strong> ＝ <strong>「鍵（かぎ）」</strong>！</p>
+        `,
+        locks: [{ id: "l14", reading: "かぎ", hintLabel: "ドアを施錠・開錠する金属の道具", targetKanji: "鍵", unlocked: false }],
+        objects: [
+          {
+            id: "obj_box_14", name: "金属の宝箱", iconType: "box", xClass: "left-2 bottom-8", moved: false,
+            revealTile: { id: "t14_kane", char: "金", sub: "かねへん・金属" },
+            desc: "宝箱の金具から「金（かねへん）」を手に入れた！"
+          },
+          {
+            id: "obj_scroll_14", name: "建築図の掛け軸", iconType: "scroll", xClass: "right-2 top-14", moved: false,
+            revealTile: { id: "t14_ken", char: "建", sub: "けん・つくり" },
+            desc: "掛け軸の中から「建」のパーツを見つけた！"
+          },
+          {
+            id: "obj_vase_14", name: "銅の花瓶", iconType: "vase", xClass: "right-2 bottom-8", moved: false,
+            revealTile: { id: "t14_dou", char: "同", sub: "どう・ダミー" },
+            desc: "花瓶から「同」を見つけた。（金＋同＝銅 どう）"
+          }
+        ],
+        recipes: [
+          { parts: ["金", "建"], result: { id: "k_kagi", char: "鍵", sub: "かぎ", isComplete: true }, message: "✨ 合成成功！「金」＋「建」＝「鍵（かぎ）」！" },
+          { parts: ["金", "同"], result: { id: "k_dou", char: "銅", sub: "どう", isComplete: true }, message: "💡 『銅（どう）』もかねへんの漢字ですが、鍵は「かぎ」ですよ！" }
+        ],
+        learnedCards: [{
+          kanji: "鍵", category: "部首の分類・かねへん（金）",
+          onyomi: "ケン（鍵盤 けんばん）",
+          kunyomi: "かぎ（鍵 かぎ・鍵穴 かぎあな）",
+          explanation: "金属（金）で作られた錠前の部品であることから、かねへんが使われています。ピアノの鍵盤にも使います。",
+          exampleJp: "出かけるときは必ずドアの鍵をかけます。"
+        }]
+      },
+
+      15: {
+        id: 15, chapter: 3, isBoss: true,
+        shortName: "飲・食（二重ロック）",
+        subtitle: "第15の扉【第3章ボス】：二重ロック扉",
+        goal: "【二重ロック】「＿＿＿物（いんしょくぶつ）」の2つの鍵に「飲」と「食」を入れよう！",
+        hint: `
+          <p><strong>① 2つの漢字をそれぞれ合成しよう！</strong></p>
+          <p>・<strong>𩙿（食へん）＋ 欠 ＝ 飲</strong>（のむ・イン）<br>・<strong>人 ＋ 良 ＝ 食</strong>（たべる・ショク）</p>
+          <p>合わさると「飲食物（いんしょくぶつ）」という熟語になるよ！</p>
+        `,
+        locks: [
+          { id: "l15_1", reading: "＿＿物（いんしょくぶつ）①", hintLabel: "「のむ」の漢字", targetKanji: "飲", unlocked: false },
+          { id: "l15_2", reading: "＿物（いんしょくぶつ）②", hintLabel: "「たべる」の漢字", targetKanji: "食", unlocked: false }
+        ],
+        objects: [
+          {
+            id: "obj_tea_15", name: "急須と湯呑み", iconType: "teacup", xClass: "left-2 bottom-8", moved: false,
+            revealTiles: [
+              { id: "t15_shoku_hen", char: "𩙿", sub: "しょくへん", isSvgShinjitai: true },
+              { id: "t15_ketsu", char: "欠", sub: "あくび・つくり" }
+            ],
+            desc: "急須のそばから「𩙿」と「欠」の2つのパーツが見つかった！"
+          },
+          {
+            id: "obj_pot_15", name: "おひつ（ご飯入れ）", iconType: "ricepot", xClass: "right-2 bottom-8", moved: false,
+            revealTiles: [
+              { id: "t15_hito", char: "人", sub: "ひとやね" },
+              { id: "t15_ryou", char: "良", sub: "りょう・下部" }
+            ],
+            desc: "おひつのそばから「人」と「良」の2つのパーツが見つかった！"
+          }
+        ],
+        recipes: [
+          { parts: ["𩙿", "欠"], result: { id: "k_nomu15", char: "飲", sub: "のむ・イン", isComplete: true }, message: "✨ 合成成功！「𩙿」＋「欠」＝「飲（のむ）」！" },
+          { parts: ["人", "良"], result: { id: "k_taberu15", char: "食", sub: "たべる・ショク", isComplete: true }, message: "✨ 合成成功！「人」＋「良」＝「食（たべる）」！" }
+        ],
+        learnedCards: [
+          {
+            kanji: "飲", category: "食生活の漢字・第3章ボス",
+            onyomi: "イン（飲料 いんりょう・飲食物 いんしょくぶつ）",
+            kunyomi: "の・む（飲む のむ・飲み物 のみもの）",
+            explanation: "食事を表す「𩙿」に、口を大きく開ける姿を表す「欠」を組み合わせた漢字です。",
+            exampleJp: "図書館の中では飲食物の持ち込みが禁止されています。"
+          },
+          {
+            kanji: "食", category: "食生活の漢字・第3章ボス",
+            onyomi: "ショク・ジキ（食事 しょくじ・朝食 ちょうしょく）",
+            kunyomi: "た・べる／く・う（食べる たべる・食べ物 たべもの）",
+            explanation: "蓋（人）をした器（良）に食べ物がいっぱい入っている形から生まれました。",
+            exampleJp: "日本食の中で一番好きな料理は何ですか。"
+          }
+        ]
+      },
+
+      // ===================================================================
+      // 第4章【新旧字体・和製漢字編】 Stages 16 - 20
+      // ===================================================================
+      16: {
+        id: 16, chapter: 4,
+        shortName: "飲（新字体の食へん）",
+        subtitle: "第16の扉：飲（日本新字体 vs 旧字体）",
+        goal: "日本の新字体の「食へん（𩙿）」を見極めて、「のむ」を完成させよう！",
+        hint: `
+          <p><strong>① 新字体と旧字体（繁体字）の「食へん」の違いに注目！</strong></p>
+          <p>・<strong>日本新字体（𩙿）：</strong>一番上が<strong>「人（2画）」</strong>の形。<br>・<strong>旧字体・繁体字（飠）：</strong>一番上に<strong>点があり、その下に横折れ（3画）</strong>がある形。</p>
+        `,
+        locks: [{ id: "l16", reading: "のむ", hintLabel: "日本の新字体で正しい「のむ」", targetKanji: "飲", unlocked: false }],
+        objects: [
+          {
+            id: "obj_cabinet_16", name: "茶箪笥（ちゃだんす）", iconType: "cabinet", xClass: "left-2 bottom-8", moved: false,
+            revealTiles: [
+              { id: "t16_jp", char: "𩙿", sub: "日本新字体", badge: "新字体", isSvgShinjitai: true },
+              { id: "t16_old", char: "飠", sub: "旧字体・繁体字", badge: "旧字体", isSvgKyujitai: true }
+            ],
+            desc: "茶箪笥から、字形が少し違う2種類の「食へん」が見つかった！"
+          },
+          {
+            id: "obj_vase_16", name: "花瓶（かびん）", iconType: "vase", xClass: "right-2 bottom-8", moved: false,
+            revealTile: { id: "t16_ketsu", char: "欠", sub: "あくび・つくり" },
+            desc: "花瓶の後ろから「欠」のパーツを見つけた！"
+          }
+        ],
+        recipes: [
+          { parts: ["𩙿", "欠"], result: { id: "k_nomu16", char: "飲", sub: "のむ（新字体）", isComplete: true }, message: "✨ 正解！日本の新字体の「𩙿」＋「欠」＝「飲（のむ）」です！" }
+        ],
+        wrongCombos: [
+          { parts: ["飠", "欠"], message: "⚠️ それは旧字体・繁体字の「飮」です！日本の新字体では、食へんの上部が「人（2画）」になりますよ！" }
+        ],
+        learnedCards: [{
+          kanji: "飲", category: "新旧字体の比較（日本新字体：飲 ／ 旧字体：飮）",
+          onyomi: "イン（飲料水 いんりょうすい・飲食店 いんしょくてん）",
+          kunyomi: "の・む（飲む のむ・飲み放題 のみほうだい）",
+          explanation: "日本の常用漢字では食へんの上部を「人」の形（2画）に簡略化します。繁体字（飠）との違いに注意しましょう。",
+          exampleJp: "毎朝冷たい水をコップ一杯飲みます。"
+        }]
+      },
+
+      17: {
+        id: 17, chapter: 4,
+        shortName: "歩（新字体の少）",
+        subtitle: "第17の扉：歩（日本新字体 vs 旧字体）",
+        goal: "日本の新字体の「歩」を見極めて、「あるく」を完成させよう！",
+        hint: `
+          <p><strong>① 「歩」の下半分（少）の筆画に注目！</strong></p>
+          <p>・<strong>日本新字体（歩）：</strong>下半分は「少」（4画・右下に点がない）。<br>・<strong>旧字体・繁体字（步）：</strong>下半分に点が1つ多く（5画）、全体の画数が1画多くなるよ！</p>
+        `,
+        centerPlaque: { char: "止", count: 1, taken: false },
+        locks: [{ id: "l17", reading: "あるく", hintLabel: "日本の新字体で正しい「あるく」", targetKanji: "歩", unlocked: false }],
+        objects: [
+          {
+            id: "obj_tatami_17", name: "足跡のある畳", iconType: "tatami", xClass: "left-2 bottom-8", moved: false,
+            revealTiles: [
+              { id: "t17_jp", char: "少", sub: "日本新字体(4画)", badge: "新字体", isSvgHoNew: true },
+              { id: "t17_old", char: "𣥂", sub: "旧字体・繁体(5画)", badge: "旧字体", isSvgHoOld: true }
+            ],
+            desc: "畳の上から、点が少ない「新字体」と点が多い「旧字体」のパーツが見つかった！"
+          },
+          {
+            id: "obj_traveler_17", name: "散歩中の旅人", iconType: "traveler", xClass: "right-2 bottom-8", moved: false,
+            isClueOnly: true,
+            desc: "【旅人のメモ】「日本の『歩』は、上の『止』＋下の『少』で合計8画だよ！」"
+          }
+        ],
+        recipes: [
+          { parts: ["止", "少"], result: { id: "k_aruku17", char: "歩", sub: "あるく（新字体）", isComplete: true }, message: "✨ 正解！「止」＋「少」＝「歩（あるく・8画）」が完成！" }
+        ],
+        wrongCombos: [
+          { parts: ["止", "𣥂"], message: "⚠️ それは旧字体・繁体字の「步（9画）」です！日本の新字体では右下の点がなく「止＋少（8画）」になります！" }
+        ],
+        learnedCards: [{
+          kanji: "歩", category: "新旧字体の比較（日本新字体：歩 ／ 旧字体：步）",
+          onyomi: "ホ・ブ（散歩 さんぽ・歩道 ほどう）",
+          kunyomi: "ある・く／あゆ・む（歩く あるく）",
+          explanation: "日本新字体では「止」の下に「少」を書きます（全8画）。繁体字の「步（9画）」のように点を多く書かないよう注意！",
+          exampleJp: "駅から学校まで歩いて10分かかります。"
+        }]
+      },
+
+      18: {
+        id: 18, chapter: 4,
+        shortName: "黒（新字体の里）",
+        subtitle: "第18の扉：黒（日本新字体 vs 旧字体）",
+        goal: "日本の新字体の「黒」を見極めて、「くろ」を完成させよう！",
+        hint: `
+          <p><strong>① 「黒」の上半分の形に注目！</strong></p>
+          <p>・<strong>日本新字体（黒）：</strong>上半分が<strong>「里」</strong>の形（縦棒が上から下まで1本で貫通・全11画）。<br>・<strong>旧字体・繁体字（黑）：</strong>上部の中に点が2つあり、縦棒が途中で止まる（全12画）よ！</p>
+        `,
+        centerPlaque: { char: "灬", count: 1, taken: false },
+        locks: [{ id: "l18", reading: "くろ", hintLabel: "日本の新字体で正しい「くろ」", targetKanji: "黒", unlocked: false }],
+        objects: [
+          {
+            id: "obj_ink_18", name: "硯（すずり）と墨", iconType: "stone", xClass: "left-2 bottom-8", moved: false,
+            revealTiles: [
+              { id: "t18_jp", char: "里", sub: "日本新字体(7画)", badge: "新字体", isSvgKuroNew: true },
+              { id: "t18_old", char: "𪐗", sub: "旧字体・繁体(8画)", badge: "旧字体", isSvgKuroOld: true }
+            ],
+            desc: "硯のそばから、2種類のパーツが見つかった！上の形をよく見比べよう！"
+          },
+          {
+            id: "obj_scroll_18", name: "書道の掛け軸", iconType: "scroll", xClass: "right-2 top-14", moved: false,
+            isClueOnly: true,
+            desc: "【書道のメモ】「日本の『黒』は、里（さと）の下にれっか（灬）をつけて11画で書く！」"
+          }
+        ],
+        recipes: [
+          { parts: ["里", "灬"], result: { id: "k_kuro18", char: "黒", sub: "くろ（新字体）", isComplete: true }, message: "✨ 正解！「里」＋「灬」＝「黒（くろ・11画）」が完成！" }
+        ],
+        wrongCombos: [
+          { parts: ["𪐗", "灬"], message: "⚠️ それは旧字体・繁体字の「黑（12画）」です！日本の新字体では上部が「里」と同じ形（11画）になります！" }
+        ],
+        learnedCards: [{
+          kanji: "黒", category: "新旧字体の比較（日本新字体：黒 ／ 旧字体：黑）",
+          onyomi: "コク（黒板 こくばん・白黒 しろくろ）",
+          kunyomi: "くろ・くろい（黒 くろ・黒い くろい）",
+          explanation: "日本の新字体では上半分を「里」と同じ形に統一しています（全11画）。中国語圏の「黑（12画）」との代表的な違いです。",
+          exampleJp: "黒い猫が屋根の上で昼寝をしています。"
+        }]
+      },
+
+      19: {
+        id: 19, chapter: 4,
+        shortName: "働（和製漢字・国字）",
+        subtitle: "第19の扉：働（日本生まれの国字）",
+        goal: "日本で作られた漢字（国字）を合成して、「はたらく」を作ろう！",
+        hint: `
+          <p><strong>① 和製漢字（国字・こくじ）とは？</strong></p>
+          <p>中国から伝わった漢字ではなく、日本で独自に作られた漢字のことだよ！<br><strong>「人（亻）」が「動」く</strong> ＝ <strong>「働（はたらく）」</strong>！</p>
+        `,
+        locks: [{ id: "l19", reading: "はたらく", hintLabel: "仕事をする（日本生まれの国字）", targetKanji: "働", unlocked: false }],
+        objects: [
+          {
+            id: "obj_traveler_19", name: "働く人", iconType: "traveler", xClass: "left-2 bottom-8", moved: false,
+            revealTile: { id: "t19_hito", char: "人", sub: "にんべん・人" },
+            desc: "「人」のパーツを手に入れた！"
+          },
+          {
+            id: "obj_clock_19", name: "動く歯車時計", iconType: "clock", xClass: "right-2 top-14", moved: false,
+            revealTile: { id: "t19_ugoku", char: "動", sub: "うごく・つくり" },
+            desc: "時計の歯車から「動」のパーツを手に入れた！"
+          },
+          {
+            id: "obj_scroll_19", name: "国字の解説書", iconType: "scroll", xClass: "left-2 top-14", moved: false,
+            isClueOnly: true,
+            desc: "【豆知識】「働」は日本で作られた国字（和製漢字）で、のちに中国へも逆輸入された漢字です！"
+          }
+        ],
+        recipes: [
+          { parts: ["人", "動"], result: { id: "k_hataraku", char: "働", sub: "はたらく", isComplete: true }, message: "✨ 合成成功！「人」＋「動」＝和製漢字「働（はたらく）」！" }
+        ],
+        learnedCards: [{
+          kanji: "働", category: "和製漢字（国字・こくじ）",
+          onyomi: "ドウ（労働 ろうどう・共働き ともばたらき）",
+          kunyomi: "はたら・く（働く はたらく・働き方 はたらきかた）",
+          explanation: "「人（亻）」が「動」く様子から作られた日本生まれの国字（和製漢字）です。訓読み「はたらく」が先にあり、後から音読み「ドウ」がつきました。",
+          exampleJp: "卒業したら日本の貿易会社で働きたいです。"
+        }]
+      },
+
+      20: {
+        id: 20, chapter: 4, isBoss: true,
+        shortName: "峠（最終大門・国字）",
+        subtitle: "第20の扉【最終大門】：峠（とうげ）",
+        goal: "【最終試練】「山」＋「上」＋「下」の3つのパーツを組み合わせて、最後の扉を開けよう！",
+        hint: `
+          <p><strong>① 日本生まれの国字「峠（とうげ）」を作ろう！</strong></p>
+          <p>山道を<strong>「上」</strong>って頂上を越え、<strong>「下」</strong>っていく場所＝<strong>「峠（とうげ）」</strong>！</p>
+          <p>まず<strong>「上」＋「下」＝「卡（つくり部品）」</strong>を作り、それを<strong>「山」</strong>と合体させよう！</p>
+        `,
+        locks: [{ id: "l20", reading: "とうげ", hintLabel: "山道の頂上・最大の難関", targetKanji: "峠", unlocked: false }],
+        objects: [
+          {
+            id: "obj_scroll_20", name: "霊峰の掛け軸", iconType: "scroll", xClass: "left-2 top-14", moved: false,
+            revealTile: { id: "t20_yama", char: "山", sub: "やまへん" },
+            desc: "掛け軸から「山」のパーツを手に入れた！"
+          },
+          {
+            id: "obj_lantern_20", name: "上部の提灯", iconType: "lantern", xClass: "right-2 top-14", moved: false,
+            revealTile: { id: "t20_ue", char: "上", sub: "うえ・上り" },
+            desc: "高い位置の提灯から「上」のパーツを手に入れた！"
+          },
+          {
+            id: "obj_stone_20", name: "足元の道標石", iconType: "stone", xClass: "right-2 bottom-8", moved: false,
+            revealTile: { id: "t20_shita", char: "下", sub: "した・下り" },
+            desc: "足元の石から「下」のパーツを手に入れた！"
+          }
+        ],
+        recipes: [
+          { parts: ["上", "下"], result: { id: "t20_jouge", char: "卡", sub: "上＋下（部品）", isComplete: false }, message: "⛰️ 「上」と「下」が合体した！あとは「山」と組み合わせれば最終漢字の完成だ！" },
+          { parts: ["山", "卡"], result: { id: "k_touge", char: "峠", sub: "とうげ", isComplete: true }, message: "🎊 おめでとう！「山」＋「上」＋「下」＝和製漢字「峠（とうげ）」が完成！" }
+        ],
+        wrongCombos: [
+          { parts: ["山", "上"], message: "惜しい！先に「上」と「下」を合体させてから「山」と組み合わせてみよう！" },
+          { parts: ["山", "下"], message: "惜しい！先に「上」と「下」を合体させてから「山」と組み合わせてみよう！" }
+        ],
+        learnedCards: [{
+          kanji: "峠", category: "和製漢字（国字）・最終大門クリア記念",
+          onyomi: "なし（国字のため訓読みのみ）",
+          kunyomi: "とうげ（峠 とうげ・峠を越える とうげをこえる）",
+          explanation: "「山」道を「上」って「下」る頂上の地点を表す日本独自の国字です。「最大の難関を乗り越える（峠を越える）」という意味でも使われます。",
+          exampleJp: "全20ステージの漢字の峠をすべて乗り越えました！"
+        }]
+      }
+    };
+
+    // ゲーム状態変数
+    let currentStageId = 1;
+    let stageState = null;
+    let inventory = [];
+    let craftSlots = [null, null];
+    let selectedInvIndex = null;
+    let clearedStages = JSON.parse(localStorage.getItem("kanji_door_cleared_v1") || "[]");
+    let unlockedCompendium = JSON.parse(localStorage.getItem("kanji_door_compendium_v1") || "[]");
+    let toastTimer = null;
+    let isFirstStartFlow = false;
+
+    window.onload = () => {
+      updateCompendiumBadge();
+      // 初期状態では裏側で第1ステージを準備しておく
+      loadStage(1, true);
+    };
+
+    // =========================================================================
+    // タイトル画面・モーダル遷移制御
+    // =========================================================================
+    function startFromTitle() {
+      isFirstStartFlow = true;
+      openHowToPlay(true);
+    }
+
+    function returnToTitle() {
+      const title = document.getElementById("title-screen");
+      title.classList.remove("hidden");
+      title.classList.add("flex");
+    }
+
+    function openHowToPlay(fromTitle) {
+      isFirstStartFlow = fromTitle;
+      const btn = document.getElementById("howto-start-btn");
+      btn.innerHTML = fromTitle
+        ? `🚪 <ruby>探索<rt>たんさく</rt></ruby>を<ruby>始<rt>はじ</rt></ruby>める！（第1の扉へ）`
+        : `✔ 閉じてゲームに戻る`;
+      const modal = document.getElementById("howto-modal");
+      // チュートリアル指示テキスト（モバイルに合わせて「タップ」表現へ最適化）
+      if (step === "STEP_SHOJI") {
+        goalText.textContent = "① まず光っている「障子（しょうじ）」をタップして開けよう！";
+      } else if (step === "STEP_TRAVELER") {
+        goalText.textContent = "② 次に光っている「旅人」をタップしてパーツを受け取ろう！";
+      } else if (step === "STEP_INV") {
+        goalText.textContent = "③ 下の木札「木」と「人」をタップして合成台へ送ろう！";
+      } else if (step === "STEP_SYNTH") {
+        goalText.textContent = "④ 光っている「✨ 漢字を合成」ボタンを押して合体させよう！";
+        synthBtn.classList.add("tutorial-highlight");
+      } else if (step === "STEP_LOCK") {
+        goalText.textContent = "⑤ 「休」が完成！扉下部の光る鍵穴「やすむ」をタップしよう！";
+      }
+    }
+
+    function openStageSelect(fromTitle) {
+      const container = document.getElementById("stage-select-chapters");
+      container.innerHTML = "";
+
+      CHAPTERS.forEach(ch => {
+        const chBox = document.createElement("div");
+        chBox.className = "bg-white/85 rounded-xl border-2 border-amber-800/25 p-3.5";
+
+        const stageButtonsHtml = ch.stages.map(stId => {
+          const st = STAGES[stId];
+          const isCleared = clearedStages.includes(stId);
+          const isCurrent = currentStageId === stId;
+          return `
+            <button onclick="selectStageFromMenu(${stId})"
+              class="relative text-left p-2.5 rounded-xl border-2 transition flex flex-col justify-between ${
+                isCleared
+                  ? "bg-amber-100/90 border-amber-600 text-stone-900 hover:scale-103"
+                  : isCurrent
+                  ? "bg-red-50 border-red-600 text-stone-900 hover:scale-103"
+                  : "bg-stone-100 border-stone-300 text-stone-800 hover:border-amber-600 hover:scale-103"
+              }">
+              <div class="flex items-center justify-between w-full mb-1">
+                <span class="text-[11px] font-bold ${st.isBoss ? "text-red-700" : "text-amber-900"}">
+                  第${stId}の扉 ${st.isTutorial ? "(ガイド)" : st.isBoss ? "★ボス" : ""}
+                </span>
+                ${isCleared ? `<span class="text-[10px] bg-emerald-700 text-white px-1.5 rounded font-bold">済</span>` : ""}
+              </div>
+              <span class="font-serif-jp font-bold text-sm sm:text-base truncate w-full">${st.shortName}</span>
+            </button>
+          `;
+        }).join("");
+
+        chBox.innerHTML = `
+          <div class="mb-2.5">
+            <h4 class="font-serif-jp font-bold text-base sm:text-lg text-stone-900">${ch.title}</h4>
+            <p class="text-xs text-stone-600">${ch.desc}</p>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            ${stageButtonsHtml}
+          </div>
+        `;
+        container.appendChild(chBox);
+      });
+
+      const modal = document.getElementById("stage-select-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function selectStageFromMenu(stageId) {
+      closeModal("stage-select-modal");
+      const title = document.getElementById("title-screen");
+      title.classList.add("hidden");
+      title.classList.remove("flex");
+      loadStage(stageId);
+    }
+
+    // =========================================================================
+    // ステージ読み込み＆チュートリアル状態計算
+    // =========================================================================
+    function loadStage(stageId, silent = false) {
+      currentStageId = stageId;
+      stageState = JSON.parse(JSON.stringify(STAGES[stageId]));
+      inventory = [];
+      craftSlots = [null, null];
+      selectedInvIndex = null;
+
+      const ch = CHAPTERS.find(c => c.id === stageState.chapter);
+      document.getElementById("header-stage-title").textContent = stageState.subtitle;
+      document.getElementById("header-chapter-sub").textContent = ch ? ch.title : "";
+      document.getElementById("header-progress-pill").textContent = `${stageId}/20`;
+
+      // チュートリアルバッジ表示
+      const tutBadge = document.getElementById("tutorial-badge");
+      if (stageState.isTutorial) {
+        tutBadge.classList.remove("hidden");
+      } else {
+        tutBadge.classList.add("hidden");
+      }
+
+      // 前後ボタン活性制御
+      document.getElementById("btn-prev-stage").disabled = stageId <= 1;
+      document.getElementById("btn-next-stage").disabled = stageId >= 20;
+
+      // 扉状態リセット
+      const doorWrapper = document.getElementById("door-wrapper");
+      doorWrapper.classList.remove("door-open");
+      const lockPanel = document.getElementById("door-lock-panel");
+      lockPanel.style.opacity = "1";
+      lockPanel.style.pointerEvents = "auto";
+
+      document.querySelectorAll(".sakura-petal").forEach(el => el.remove());
+
+      updateTutorialState();
+      renderDoorLocks();
+      renderRoomObjects();
+      renderInventory();
+      renderCraftSlots();
+
+      if (!silent && stageId > 1) {
+        showToast(`第${stageId}の扉に入りました。部屋を調べて謎を解こう！`, 2400);
+      }
+    }
+
+    function prevStage() {
+      if (currentStageId > 1) loadStage(currentStageId - 1);
+    }
+
+    function nextStage() {
+      if (currentStageId < 20) loadStage(currentStageId + 1);
+    }
+
+    function resetCurrentStage() {
+      loadStage(currentStageId, true);
+      showToast("このステージの仕掛けと持ち物をリセットしました！");
+    }
+
+    // 第1の扉専用：現在の進行状況に応じたスポットライト誘導ステップを返す
+    function getTutorialStep() {
+      if (!stageState || !stageState.isTutorial) return null;
+      const shoji = stageState.objects.find(o => o.id === "obj_shoji_1");
+      const traveler = stageState.objects.find(o => o.id === "obj_traveler_1");
+      const hasCompleteKanji = inventory.some(i => i.isComplete);
+
+      if (!shoji.moved) return "STEP_SHOJI";
+      if (!traveler.moved) return "STEP_TRAVELER";
+      if (hasCompleteKanji) return "STEP_LOCK";
+      if (craftSlots[0] && craftSlots[1]) return "STEP_SYNTH";
+      return "STEP_INV";
+    }
+
+    function updateTutorialState() {
+      const goalBadge = document.getElementById("goal-badge");
+      const goalText = document.getElementById("stage-goal-text");
+      const synthBtn = document.getElementById("btn-synthesize");
+
+      synthBtn.classList.remove("tutorial-highlight");
+
+      if (!stageState.isTutorial) {
+        goalBadge.textContent = "【目的】";
+        goalBadge.className = "text-amber-400 text-xs font-bold shrink-0";
+        goalText.textContent = stageState.goal;
+        return;
+      }
+
+      const step = getTutorialStep();
+      goalBadge.textContent = "【操作ガイド】";
+      goalBadge.className = "text-yellow-300 text-xs font-bold shrink-0";
+
+      if (step === "STEP_SHOJI") {
+        goalText.textContent = "① まず光っている「障子（しょうじ）」をクリックして開けてみよう！";
+      } else if (step === "STEP_TRAVELER") {
+        goalText.textContent = "② 次に光っている「旅人」をクリックしてパーツを受け取ろう！";
+      } else if (step === "STEP_INV") {
+        goalText.textContent = "③ 下の持ち物欄にある「木」と「人」をクリックして合成台へ送ろう！";
+      } else if (step === "STEP_SYNTH") {
+        goalText.textContent = "④ 光っている「✨ 漢字を合成」ボタンを押して2つを合体させよう！";
+        synthBtn.classList.add("tutorial-highlight");
+      } else if (step === "STEP_LOCK") {
+        goalText.textContent = "⑤ 「休」が完成！扉中央の光っている鍵穴「やすむ」をクリックしよう！";
+      }
+    }
+
+    // =========================================================================
+    // 漢字パーツ（新旧字体SVG含む）の鮮明描画ヘルパー
+    // =========================================================================
+    function renderTileGlyph(item) {
+      // 第16扉（飲）：日本新字体の食へん（上部が「人」2画）
+      if (item.isSvgShinjitai) {
+        return `
+          <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 40 40" fill="none">
+            <path d="M20 4L8 16M20 4L32 16" stroke="#2c1a0e" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M13 16H27V26H13V16Z" stroke="#2c1a0e" stroke-width="2.6"/>
+            <path d="M13 21H27" stroke="#2c1a0e" stroke-width="2.4"/>
+            <path d="M13 26V36L20 32" stroke="#2c1a0e" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M28 28L22 32L29 36" stroke="#2c1a0e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`;
+      }
+      // 第16扉（飲）：旧字体・繁体字の食へん（最上部に点＋横折れ3画）
+      if (item.isSvgKyujitai) {
+        return `
+          <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 40 40" fill="none">
+            <path d="M20 3V7" stroke="#2c1a0e" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M10 11H30L27 15" stroke="#2c1a0e" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M12 11L9 17" stroke="#2c1a0e" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M14 16H26V25H14V16Z" stroke="#2c1a0e" stroke-width="2.4"/>
+            <path d="M14 20.5H26" stroke="#2c1a0e" stroke-width="2.2"/>
+            <path d="M14 25V36L20 32" stroke="#2c1a0e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M28 28L22 32L29 36" stroke="#2c1a0e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>`;
+      }
+      // 第17扉（歩）：日本新字体の「少」（4画・右下に点なし）
+      if (item.isSvgHoNew) {
+        return `
+          <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 40 40" fill="none">
+            <path d="M20 6V23" stroke="#2c1a0e" stroke-width="3" stroke-linecap="round"/>
+            <path d="M13 12L9 19" stroke="#2c1a0e" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M27 12L32 18" stroke="#2c1a0e" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M28 19C24 28 17 33 9 36" stroke="#2c1a0e" stroke-width="3" stroke-linecap="round"/>
+          </svg>`;
+      }
+      // 第17扉（歩）：旧字体・繁体字の「𣥂」（5画・右下に点あり）
+      if (item.isSvgHoOld) {
+        return `
+          <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 40 40" fill="none">
+            <path d="M20 6V23" stroke="#2c1a0e" stroke-width="3" stroke-linecap="round"/>
+            <path d="M13 12L9 19" stroke="#2c1a0e" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M27 12L32 18" stroke="#2c1a0e" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M26 20C22 28 16 33 9 36" stroke="#2c1a0e" stroke-width="2.8" stroke-linecap="round"/>
+            <circle cx="29" cy="31" r="2.4" fill="#dc2626"/>
+          </svg>`;
+      }
+      // 第18扉（黒）：日本新字体の「里」（縦棒が1本で貫通・7画）
+      if (item.isSvgKuroNew) {
+        return `
+          <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 40 40" fill="none">
+            <rect x="11" y="6" width="18" height="14" stroke="#2c1a0e" stroke-width="2.6"/>
+            <line x1="11" y1="13" x2="29" y2="13" stroke="#2c1a0e" stroke-width="2.4"/>
+            <line x1="20" y1="6" x2="20" y2="34" stroke="#2c1a0e" stroke-width="3"/>
+            <line x1="12" y1="27" x2="28" y2="27" stroke="#2c1a0e" stroke-width="2.6"/>
+            <line x1="8" y1="34" x2="32" y2="34" stroke="#2c1a0e" stroke-width="2.8"/>
+          </svg>`;
+      }
+      // 第18扉（黒）：旧字体・繁体字の上部（枠内に2点・8画）
+      if (item.isSvgKuroOld) {
+        return `
+          <svg class="w-7 h-7 sm:w-8 sm:h-8" viewBox="0 0 40 40" fill="none">
+            <rect x="10" y="6" width="20" height="14" stroke="#2c1a0e" stroke-width="2.6"/>
+            <circle cx="15" cy="13" r="1.8" fill="#dc2626"/>
+            <circle cx="25" cy="13" r="1.8" fill="#dc2626"/>
+            <line x1="20" y1="6" x2="20" y2="34" stroke="#2c1a0e" stroke-width="2.8"/>
+            <line x1="12" y1="27" x2="28" y2="27" stroke="#2c1a0e" stroke-width="2.6"/>
+            <line x1="8" y1="34" x2="32" y2="34" stroke="#2c1a0e" stroke-width="2.8"/>
+          </svg>`;
+      }
+
+      return `<span class="font-serif-jp font-bold text-xl sm:text-2xl leading-none">${item.char}</span>`;
+    }
+
+    // =========================================================================
+    // 扉の鍵・中央石板・部屋内探索オブジェクトの描画
+    // =========================================================================
+    function renderDoorLocks() {
+      const panel = document.getElementById("door-lock-panel");
+      panel.innerHTML = "";
+      const tutStep = getTutorialStep();
+
+      // 中央石板（音符や共通部首）
+      if (stageState.centerPlaque) {
+        const p = stageState.centerPlaque;
+        const plaqueBtn = document.createElement("button");
+        plaqueBtn.className = `min-h-[54px] px-4 py-1.5 rounded-xl border-2 font-serif-jp font-bold text-2xl transition shadow-lg active:scale-95 ${
+          p.taken
+            ? "bg-stone-700/85 border-stone-500 text-stone-300 cursor-default"
+            : "bg-gradient-to-b from-cyan-800 to-teal-950 border-cyan-300 text-cyan-100 animate-pulse"
+        }`;
+        plaqueBtn.innerHTML = p.taken
+          ? `<span>${p.char}</span><span class="block text-[10px] font-sans font-normal">入手済み</span>`
+          : `<span>${p.char}</span><span class="block text-[10px] font-sans font-normal text-cyan-200">タップで入手(${p.count}枚)</span>`;
+        plaqueBtn.onclick = () => {
+          if (p.taken) {
+            showToast(`「${p.char}」の石板はすでに入手済みです！`);
+            return;
+          }
+          p.taken = true;
+          for (let i = 0; i < p.count; i++) {
+            inventory.push({ id: `plaque_${p.char}_${i}`, char: p.char, sub: "石板パーツ" });
+          }
+          showToast(`扉の中央から「${p.char}」のパーツ札を${p.count}枚入手した！`);
+          renderDoorLocks();
+          renderInventory();
+        };
+        panel.appendChild(plaqueBtn);
+      }
+
+      // 鍵穴スロット（片手親指で押しやすい 56px 以上の高さ＆扉下部に配置）
+      const locksContainer = document.createElement("div");
+      locksContainer.className = "flex flex-wrap items-center justify-center gap-2 w-full";
+
+      stageState.locks.forEach((lock, idx) => {
+        const isTutTarget = tutStep === "STEP_LOCK";
+        const lockCard = document.createElement("button");
+        lockCard.className = `min-h-[68px] flex flex-col items-center justify-center px-3 py-2 rounded-xl border-2 shadow-xl transition min-w-[116px] active:scale-95 ${
+          lock.unlocked
+            ? "bg-emerald-900/95 border-emerald-400 text-emerald-100"
+            : "bg-stone-900/90 border-amber-400/85 text-amber-50 hover:border-red-400"
+        } ${isTutTarget ? "tutorial-highlight" : ""}`;
+
+        lockCard.innerHTML = `
+          <div class="w-11 h-11 rounded-lg border-2 ${
+            lock.unlocked ? "border-emerald-300 bg-emerald-700" : "border-dashed border-amber-300/75 bg-black/55"
+          } flex items-center justify-center font-serif-jp text-2xl font-bold mb-1">
+            ${lock.unlocked ? lock.targetKanji : "？"}
+          </div>
+          <span class="text-xs sm:text-sm font-bold tracking-wide text-amber-200 leading-tight">${lock.reading}</span>
+          <span class="text-[10px] mt-0.5 ${lock.unlocked ? "text-emerald-300" : "text-stone-300"}">
+            ${lock.unlocked ? "✔ 解錠完了" : lock.hintLabel}
+          </span>
+        `;
+
+        lockCard.onclick = () => handleLockClick(idx);
+        locksContainer.appendChild(lockCard);
+      });
+
+      panel.appendChild(locksContainer);
+    }
+
+    function getObjectSvg(type, moved) {
+      switch (type) {
+        case "shoji":
+          return `
+            <svg class="w-18 h-24 drop-shadow-lg transition-transform duration-300 ${moved ? "translate-x-4 opacity-80" : ""}" viewBox="0 0 72 96" fill="none">
+              <rect x="6" y="6" width="60" height="84" rx="3" fill="#fcf7ed" stroke="#5c3a18" stroke-width="3"/>
+              <line x1="26" y1="6" x2="26" y2="90" stroke="#784b1e" stroke-width="2"/>
+              <line x1="46" y1="6" x2="46" y2="90" stroke="#784b1e" stroke-width="2"/>
+              <line x1="6" y1="34" x2="66" y2="34" stroke="#784b1e" stroke-width="2"/>
+              <line x1="6" y1="62" x2="66" y2="62" stroke="#784b1e" stroke-width="2"/>
+              <rect x="10" y="45" width="4" height="10" rx="1" fill="#3e240e"/>
+            </svg>`;
+        case "traveler":
+          return `
+            <svg class="w-18 h-24 drop-shadow-lg" viewBox="0 0 80 96" fill="none">
+              <path d="M16 32Q40 12 64 32Z" fill="#d6b47c" stroke="#5c3a18" stroke-width="2"/>
+              <circle cx="40" cy="39" r="9" fill="#fed7aa" stroke="#7c2d12" stroke-width="1.5"/>
+              <path d="M24 52L40 48L56 52L60 86H20L24 52Z" fill="#1e3a8a" stroke="#172554" stroke-width="2"/>
+              <path d="M34 49L40 62L46 49" stroke="#f8fafc" stroke-width="2"/>
+            </svg>`;
+        case "lantern":
+          return `
+            <svg class="w-16 h-22 drop-shadow-lg" viewBox="0 0 64 96" fill="none">
+              <line x1="32" y1="0" x2="32" y2="16" stroke="#291d15" stroke-width="3"/>
+              <rect x="22" y="15" width="20" height="6" rx="2" fill="#291d15"/>
+              <ellipse cx="32" cy="44" rx="18" ry="24" fill="${moved ? "#fde047" : "#fef3c7"}" stroke="#b45309" stroke-width="2.5"/>
+              <path d="M16 36Q32 40 48 36M15 44Q32 48 49 44M17 52Q32 56 47 52" stroke="#d97706" stroke-width="1.5"/>
+              <rect x="22" y="67" width="20" height="6" rx="2" fill="#291d15"/>
+            </svg>`;
+        case "window_moon":
+        case "window_sun":
+        case "window_snow":
+          const bgFill = type === "window_moon" ? "#1e1b4b" : type === "window_sun" ? "#38bdf8" : "#cbd5e1";
+          const symbol = type === "window_moon"
+            ? `<circle cx="34" cy="30" r="9" fill="#fde047"/><circle cx="38" cy="27" r="8" fill="#1e1b4b"/>`
+            : type === "window_sun"
+            ? `<circle cx="32" cy="32" r="10" fill="#facc15"/>`
+            : `<circle cx="24" cy="26" r="3" fill="#fff"/><circle cx="38" cy="34" r="3" fill="#fff"/><circle cx="28" cy="40" r="2.5" fill="#fff"/>`;
+          return `
+            <svg class="w-16 h-16 drop-shadow-lg" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="26" fill="${moved ? bgFill : "#f5ebd6"}" stroke="#5c3a18" stroke-width="4"/>
+              ${moved ? symbol : `<line x1="32" y1="6" x2="32" y2="58" stroke="#784b1e" stroke-width="2.5"/><line x1="6" y1="32" x2="58" y2="32" stroke="#784b1e" stroke-width="2.5"/>`}
+            </svg>`;
+        case "bonsai":
+          return `
+            <svg class="w-18 h-20 drop-shadow-lg" viewBox="0 0 72 80" fill="none">
+              <path d="M20 56H52L47 72H25L20 56Z" fill="#7c2d12" stroke="#451a03" stroke-width="2"/>
+              <path d="M36 56C36 46 32 40 36 30" stroke="#5c3a18" stroke-width="5" stroke-linecap="round"/>
+              <ellipse cx="36" cy="26" rx="20" ry="11" fill="#15803d" stroke="#14532d" stroke-width="2"/>
+              <ellipse cx="22" cy="34" rx="11" ry="7" fill="#16a34a" stroke="#14532d" stroke-width="1.5"/>
+              <ellipse cx="50" cy="32" rx="11" ry="7" fill="#16a34a" stroke="#14532d" stroke-width="1.5"/>
+            </svg>`;
+        case "stone":
+          return `
+            <svg class="w-18 h-14 drop-shadow-lg" viewBox="0 0 72 56" fill="none">
+              <path d="M12 44L18 22L36 14L56 20L62 44H12Z" fill="#78716c" stroke="#292524" stroke-width="2.5"/>
+              <path d="M22 28L34 22L44 26" stroke="#a8a29e" stroke-width="2" stroke-linecap="round"/>
+            </svg>`;
+        case "birdcage":
+          return `
+            <svg class="w-16 h-22 drop-shadow-lg" viewBox="0 0 64 88" fill="none">
+              <path d="M14 36C14 20 50 20 50 36V72H14V36Z" fill="rgba(255,255,255,0.3)" stroke="#78350f" stroke-width="2.5"/>
+              <line x1="24" y1="24" x2="24" y2="72" stroke="#78350f" stroke-width="1.5"/>
+              <line x1="32" y1="22" x2="32" y2="72" stroke="#78350f" stroke-width="1.5"/>
+              <line x1="40" y1="24" x2="40" y2="72" stroke="#78350f" stroke-width="1.5"/>
+              <circle cx="32" cy="48" r="6" fill="#f59e0b"/>
+              <rect x="10" y="72" width="44" height="6" rx="2" fill="#451a03"/>
+            </svg>`;
+        case "clock":
+          return `
+            <svg class="w-16 h-22 drop-shadow-lg" viewBox="0 0 64 88" fill="none">
+              <rect x="14" y="10" width="36" height="68" rx="6" fill="#5c3317" stroke="#2e1708" stroke-width="2.5"/>
+              <circle cx="32" cy="30" r="12" fill="#fefce8" stroke="#78350f" stroke-width="2"/>
+              <path d="M32 30V23M32 30L37 33" stroke="#1c1917" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="32" cy="58" r="4" fill="#fbbf24"/>
+            </svg>`;
+        case "ricepot":
+          return `
+            <svg class="w-18 h-18 drop-shadow-lg" viewBox="0 0 72 72" fill="none">
+              <path d="M16 32H56L52 60H20L16 32Z" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>
+              <rect x="14" y="${moved ? "16" : "26"}" width="44" height="7" rx="3" fill="#b45309" stroke="#451a03" stroke-width="2"/>
+              <rect x="31" y="${moved ? "11" : "21"}" width="10" height="5" rx="2" fill="#451a03"/>
+            </svg>`;
+        case "firstaid":
+          return `
+            <svg class="w-18 h-16 drop-shadow-lg" viewBox="0 0 72 64" fill="none">
+              <rect x="12" y="18" width="48" height="36" rx="5" fill="#f8fafc" stroke="#475569" stroke-width="2.5"/>
+              <rect x="33" y="25" width="6" height="22" fill="#dc2626"/>
+              <rect x="25" y="33" width="22" height="6" fill="#dc2626"/>
+            </svg>`;
+        case "teacup":
+          return `
+            <svg class="w-16 h-14 drop-shadow-md" viewBox="0 0 64 56" fill="none">
+              <path d="M18 22H46L42 44H22L18 22Z" fill="#ecfdf5" stroke="#065f46" stroke-width="2"/>
+              <ellipse cx="32" cy="22" rx="14" ry="3.5" fill="#65a30d"/>
+            </svg>`;
+        case "cushion":
+          return `
+            <svg class="w-18 h-14 drop-shadow-md" viewBox="0 0 80 56" fill="none">
+              <rect x="8" y="22" width="64" height="22" rx="8" fill="#7f1d1d" stroke="#450a0a" stroke-width="2"/>
+              <path d="M14 28H66" stroke="#fca5a5" stroke-width="1.5" stroke-dasharray="4 3"/>
+            </svg>`;
+        case "scroll":
+          return `
+            <svg class="w-14 h-22 drop-shadow-lg" viewBox="0 0 64 96" fill="none">
+              <rect x="10" y="8" width="44" height="6" rx="3" fill="#4a2e1b"/>
+              <rect x="14" y="14" width="36" height="${moved ? "64" : "28"}" fill="#f7eedc" stroke="#8c6d46" stroke-width="2"/>
+              <rect x="10" y="${moved ? "78" : "42"}" width="44" height="6" rx="3" fill="#4a2e1b"/>
+              <text x="32" y="32" text-anchor="middle" fill="#7c2d12" font-size="11" font-family="Noto Serif JP" font-weight="bold">書</text>
+            </svg>`;
+        case "vase":
+          return `
+            <svg class="w-14 h-20 drop-shadow-lg" viewBox="0 0 64 96" fill="none">
+              <path d="M26 24H38L36 34C45 40 47 56 42 74C40 80 37 84 32 84C27 84 24 80 22 74C17 56 19 40 28 34L26 24Z" fill="#1e3a8a" stroke="#172554" stroke-width="2"/>
+              <path d="M32 24C30 14 24 10 20 8M32 24C35 12 41 9 44 6" stroke="#15803d" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="20" cy="8" r="3.5" fill="#f472b6"/>
+            </svg>`;
+        case "box":
+          return `
+            <svg class="w-18 h-15 drop-shadow-lg" viewBox="0 0 80 64" fill="none">
+              <rect x="12" y="24" width="56" height="32" rx="4" fill="#78350f" stroke="#451a03" stroke-width="2"/>
+              <rect x="10" y="${moved ? "10" : "20"}" width="60" height="10" rx="3" fill="#92400e" stroke="#451a03" stroke-width="2"/>
+              <rect x="35" y="26" width="10" height="10" rx="2" fill="#fbbf24"/>
+            </svg>`;
+        case "cabinet":
+          return `
+            <svg class="w-18 h-22 drop-shadow-lg" viewBox="0 0 88 96" fill="none">
+              <rect x="10" y="16" width="68" height="70" rx="4" fill="#5c3317" stroke="#2e1708" stroke-width="2.5"/>
+              <line x1="10" y1="48" x2="78" y2="48" stroke="#2e1708" stroke-width="2"/>
+              <line x1="44" y1="16" x2="44" y2="86" stroke="#2e1708" stroke-width="2"/>
+              <circle cx="38" cy="34" r="2.5" fill="#fbbf24"/>
+              <circle cx="50" cy="34" r="2.5" fill="#fbbf24"/>
+            </svg>`;
+        case "tatami":
+          return `
+            <svg class="w-18 h-14 drop-shadow-md" viewBox="0 0 80 56" fill="none">
+              <rect x="8" y="16" width="64" height="28" rx="3" fill="#65a30d" stroke="#365314" stroke-width="2"/>
+              <rect x="8" y="16" width="6" height="28" fill="#1e293b"/>
+              <rect x="66" y="16" width="6" height="28" fill="#1e293b"/>
+            </svg>`;
+        case "broom":
+        default:
+          return `
+            <svg class="w-14 h-22 drop-shadow-lg" viewBox="0 0 64 96" fill="none">
+              <rect x="30" y="6" width="5" height="56" rx="2.5" fill="#8c5828" stroke="#3e240e" stroke-width="2"/>
+              <path d="M22 60H43L49 88H16L22 60Z" fill="#d4a359" stroke="#5c3a18" stroke-width="2"/>
+            </svg>`;
+      }
+    }
+
+    function renderRoomObjects() {
+      const layer = document.getElementById("room-objects-layer");
+      layer.innerHTML = "";
+      const tutStep = getTutorialStep();
+
+      stageState.objects.forEach((obj, idx) => {
+        const isTutTarget =
+          (tutStep === "STEP_SHOJI" && obj.id === "obj_shoji_1") ||
+          (tutStep === "STEP_TRAVELER" && obj.id === "obj_traveler_1");
+
+        const btn = document.createElement("button");
+        btn.className = `room-hotspot pointer-events-auto absolute ${obj.xClass} flex flex-col items-center justify-center p-1.5 transition-transform duration-200 ${
+          isTutTarget ? "tutorial-highlight" : obj.moved ? "opacity-85 scale-95" : "float-hint"
+        }`;
+        btn.onclick = () => handleObjectClick(idx);
+
+        const pointerHtml = isTutTarget
+          ? `<span class="tutorial-pointer -top-6 absolute bg-yellow-300 text-stone-950 font-bold text-[11px] px-2 py-0.5 rounded-full shadow-lg border border-stone-900 whitespace-nowrap">👆 タップ！</span>`
+          : "";
+
+        btn.innerHTML = `
+          ${pointerHtml}
+          ${getObjectSvg(obj.iconType, obj.moved)}
+          <span class="bg-stone-900/90 text-amber-100 text-[10px] px-2 py-0.5 rounded-full border border-amber-500/45 shadow whitespace-nowrap">
+            ${obj.moved ? (obj.isClueOnly ? "💬 再確認" : "✔ 調査済") : obj.name}
+          </span>
+        `;
+        layer.appendChild(btn);
+      });
+    }
+
+    function handleObjectClick(idx) {
+      const obj = stageState.objects[idx];
+      if (obj.isClueOnly) {
+        obj.moved = true;
+        showToast(obj.desc, 4500);
+        renderRoomObjects();
+        return;
+      }
+
+      if (obj.moved) {
+        showToast(`「${obj.name}」はすでに調べました！`);
+        return;
+      }
+
+      obj.moved = true;
+      if (obj.revealTile) {
+        inventory.push({ ...obj.revealTile });
+      }
+      if (obj.revealTiles) {
+        obj.revealTiles.forEach(t => inventory.push({ ...t }));
+      }
+
+      showToast(obj.desc, 3400);
+      updateTutorialState();
+      renderRoomObjects();
+      renderInventory();
+    }
+
+    // =========================================================================
+    // 持ち物欄＆合成ロジック
+    // =========================================================================
+    function renderInventory() {
+      const grid = document.getElementById("inventory-grid");
+      grid.innerHTML = "";
+      const tutStep = getTutorialStep();
+
+      if (inventory.length === 0) {
+        grid.innerHTML = `<div class="col-span-full flex items-center justify-center text-xs text-amber-200/60 py-4">部屋の中の物をタップして漢字パーツを集めよう…</div>`;
+        return;
+      }
+
+      inventory.forEach((item, idx) => {
+        const isSelected = selectedInvIndex === idx;
+        const isTutTarget = tutStep === "STEP_INV" && !item.isComplete;
+
+        const tile = document.createElement("button");
+        tile.className = `wood-tile min-h-[68px] relative rounded-xl py-1.5 px-1 flex flex-col items-center justify-center ${
+          isSelected ? "selected" : ""
+        } ${item.isComplete ? "ring-2 ring-emerald-400" : ""} ${isTutTarget ? "tutorial-highlight" : ""}`;
+
+        const badgeHtml = item.badge
+          ? `<span class="absolute -top-1.5 -right-1 text-[9px] px-1 rounded bg-red-800 text-amber-100 border border-amber-300/60">${item.badge}</span>`
+          : item.isComplete
+          ? `<span class="absolute -top-1.5 -right-1 text-[9px] px-1 rounded bg-emerald-700 text-white">完成</span>`
+          : "";
+
+        tile.innerHTML = `
+          ${badgeHtml}
+          ${renderTileGlyph(item)}
+          <span class="text-[10px] font-medium opacity-85 mt-0.5 truncate max-w-full">${item.sub || ""}</span>
+        `;
+
+        tile.onclick = () => handleInventoryClick(idx);
+        grid.appendChild(tile);
+      });
+    }
+
+    function handleInventoryClick(idx) {
+      const item = inventory[idx];
+
+      if (item.isComplete) {
+        selectedInvIndex = selectedInvIndex === idx ? null : idx;
+        if (selectedInvIndex !== null) {
+          showToast(`漢字「${item.char}」を選択中！扉の読み方に合う鍵穴をクリックしよう！`);
+        }
+        renderInventory();
+        return;
+      }
+
+      selectedInvIndex = null;
+      const emptySlot = craftSlots[0] === null ? 0 : craftSlots[1] === null ? 1 : -1;
+      if (emptySlot === -1) {
+        showToast("合成台がいっぱいです！「漢字を合成」を押すか、スロットをクリックして戻してください。");
+        return;
+      }
+
+      craftSlots[emptySlot] = item;
+      inventory.splice(idx, 1);
+
+      updateTutorialState();
+      renderInventory();
+      renderCraftSlots();
+    }
+
+    function renderCraftSlots() {
+      [0, 1].forEach(slotIdx => {
+        const slotEl = document.getElementById(`craft-slot-${slotIdx}`);
+        const item = craftSlots[slotIdx];
+        if (item) {
+          slotEl.className = "wood-tile w-14 h-14 rounded-xl flex flex-col items-center justify-center";
+          slotEl.innerHTML = `
+            ${renderTileGlyph(item)}
+            <span class="text-[9px] opacity-80 mt-0.5">${item.sub || ""}</span>
+          `;
+        } else {
+          slotEl.className = "w-14 h-14 rounded-xl border-2 border-dashed border-amber-400/65 bg-stone-900/75 flex flex-col items-center justify-center text-amber-200/55 active:scale-95 transition";
+          slotEl.innerHTML = `<span class="text-[10px]">${slotIdx === 0 ? "部首・へん" : "つくり・部品"}</span>`;
+        }
+      });
+    }
+
+    function removeCraftSlot(slotIdx) {
+      if (!craftSlots[slotIdx]) return;
+      inventory.push(craftSlots[slotIdx]);
+      craftSlots[slotIdx] = null;
+      updateTutorialState();
+      renderInventory();
+      renderCraftSlots();
+    }
+
+    function synthesizeKanji() {
+      if (!craftSlots[0] || !craftSlots[1]) {
+        showToast("持ち物欄から2つのパーツを選んで合成台にセットしてください！");
+        return;
+      }
+
+      const c1 = craftSlots[0].char;
+      const c2 = craftSlots[1].char;
+
+      const matchedRecipe = stageState.recipes.find(r =>
+        (r.parts[0] === c1 && r.parts[1] === c2) || (r.parts[0] === c2 && r.parts[1] === c1)
+      );
+
+      if (matchedRecipe) {
+        craftSlots = [null, null];
+        inventory.push({ ...matchedRecipe.result });
+        if (matchedRecipe.result.isComplete) {
+          selectedInvIndex = inventory.length - 1;
+        }
+        showToast(matchedRecipe.message, 4200);
+        updateTutorialState();
+        renderCraftSlots();
+        renderInventory();
+        renderDoorLocks();
+        return;
+      }
+
+      const matchedWrong = (stageState.wrongCombos || []).find(w =>
+        (w.parts[0] === c1 && w.parts[1] === c2) || (w.parts[0] === c2 && w.parts[1] === c1)
+      );
+
+      if (matchedWrong) {
+        showToast(matchedWrong.message, 5000);
+        return;
+      }
+
+      showToast(`「${c1}」と「${c2}」では正しい漢字になりません。他の組み合わせを試してみよう！`);
+    }
+
+    // =========================================================================
+    // 扉解錠＆クリア処理
+    // =========================================================================
+    function handleLockClick(lockIdx) {
+      const lock = stageState.locks[lockIdx];
+      if (lock.unlocked) {
+        showToast(`この鍵はすでに「${lock.targetKanji}」で解錠済みです！`);
+        return;
+      }
+
+      if (selectedInvIndex === null) {
+        showToast(`先に「${lock.reading}」に合う漢字を合成し、持ち物欄から選択してください！`);
+        return;
+      }
+
+      const selectedItem = inventory[selectedInvIndex];
+      if (!selectedItem || !selectedItem.isComplete) {
+        showToast("鍵穴には「合成して完成した漢字」のみ入れられます！");
+        return;
+      }
+
+      if (selectedItem.char === lock.targetKanji) {
+        lock.unlocked = true;
+        inventory.splice(selectedInvIndex, 1);
+        selectedInvIndex = null;
+        renderInventory();
+        renderDoorLocks();
+
+        const allUnlocked = stageState.locks.every(l => l.unlocked);
+        if (allUnlocked) {
+          triggerStageClear();
+        } else {
+          showToast(`🔓 正解！「${lock.targetKanji}」で1つ目の鍵が開きました！もう1つの鍵も開けよう！`);
+        }
+      } else {
+        showToast(`❌ 「${selectedItem.char}」は鍵の読み方「${lock.reading}」と一致しません！`);
+      }
+    }
+
+    function triggerStageClear() {
+      const doorWrapper = document.getElementById("door-wrapper");
+      const lockPanel = document.getElementById("door-lock-panel");
+
+      lockPanel.style.opacity = "0";
+      lockPanel.style.pointerEvents = "none";
+      doorWrapper.classList.add("door-open");
+
+      // クリア進捗保存
+      if (!clearedStages.includes(currentStageId)) {
+        clearedStages.push(currentStageId);
+        localStorage.setItem("kanji_door_cleared_v1", JSON.stringify(clearedStages));
+      }
+
+      // 図鑑保存
+      stageState.learnedCards.forEach(card => {
+        if (!unlockedCompendium.some(c => c.kanji === card.kanji)) {
+          unlockedCompendium.push(card);
+        }
+      });
+      localStorage.setItem("kanji_door_compendium_v1", JSON.stringify(unlockedCompendium));
+      updateCompendiumBadge();
+
+      if (currentStageId === 20) {
+        spawnSakuraPetals();
+      }
+
+      setTimeout(() => {
+        const modal = document.getElementById("clear-modal");
+        const title = document.getElementById("clear-modal-title");
+        const cardsBox = document.getElementById("clear-modal-cards");
+        const nextBtn = document.getElementById("next-stage-btn");
+
+        title.textContent = currentStageId === 20
+          ? "🎊 全20扉完全制覇！グランドクリアおめでとう！"
+          : `✨ 第${currentStageId}の扉 突破！`;
+
+        cardsBox.innerHTML = stageState.learnedCards.map(c => renderLearningCardHtml(c)).join("");
+
+        if (currentStageId < 20) {
+          nextBtn.textContent = `次の扉（第${currentStageId + 1}の扉）へ進む ➔`;
+        } else {
+          nextBtn.textContent = "🌸 タイトル画面へ戻る";
+        }
+
+        modal.classList.remove("hidden");
+        modal.classList.add("flex");
+      }, 900);
+    }
+
+    function goToNextStage() {
+      closeModal("clear-modal");
+      if (currentStageId < 20) {
+        loadStage(currentStageId + 1);
+      } else {
+        returnToTitle();
+      }
+    }
+
+    function renderLearningCardHtml(card) {
+      return `
+        <div class="bg-white/90 rounded-xl border-2 border-amber-800/30 p-3.5 sm:p-4 shadow-xs">
+          <div class="flex items-start gap-3.5">
+            <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-amber-100 border-2 border-amber-700 flex items-center justify-center font-serif-jp font-black text-4xl sm:text-5xl text-stone-900 shrink-0 shadow-inner">
+              ${card.kanji}
+            </div>
+            <div class="flex-1 min-w-0">
+              <span class="inline-block text-[11px] font-bold bg-amber-800/15 text-amber-900 px-2 py-0.5 rounded mb-1">
+                ${card.category}
+              </span>
+              <div class="text-xs sm:text-sm text-stone-800 space-y-0.5">
+                <p><strong class="text-red-800">音読み：</strong>${card.onyomi}</p>
+                <p><strong class="text-emerald-800">訓読み：</strong>${card.kunyomi}</p>
+              </div>
+            </div>
+          </div>
+          <p class="text-xs sm:text-sm text-stone-700 mt-2.5 bg-amber-50/90 p-2.5 rounded-lg border border-amber-900/10 leading-relaxed">
+            💡 <strong>成り立ち・学習ポイント：</strong>${card.explanation}
+          </p>
+          <div class="mt-2 pt-2 border-t border-stone-200 text-xs sm:text-sm">
+            <p class="font-bold text-stone-900">例文：${card.exampleJp}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateCompendiumBadge() {
+      document.getElementById("compendium-count").textContent = unlockedCompendium.length;
+    }
+
+    function openPartnerHint() {
+      document.getElementById("hint-modal-body").innerHTML = stageState.hint;
+      const modal = document.getElementById("hint-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function openCompendium() {
+      const list = document.getElementById("compendium-list");
+      if (unlockedCompendium.length === 0) {
+        list.innerHTML = `<p class="text-stone-600 text-sm text-center py-8">まだ解放された漢字がありません。扉の謎を解いて図鑑を集めよう！</p>`;
+      } else {
+        list.innerHTML = unlockedCompendium.map(c => renderLearningCardHtml(c)).join("");
+      }
+      const modal = document.getElementById("compendium-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeModal(id) {
+      const modal = document.getElementById(id);
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function showToast(msg, duration = 3400) {
+      const bar = document.getElementById("toast-bar");
+      const content = document.getElementById("toast-content");
+      content.innerHTML = msg;
+      bar.classList.remove("opacity-0", "-translate-y-2");
+      bar.classList.add("opacity-100", "translate-y-0");
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        bar.classList.add("opacity-0", "-translate-y-2");
+        bar.classList.remove("opacity-100", "translate-y-0");
+      }, duration);
+    }
+
+    function spawnSakuraPetals() {
+      for (let i = 0; i < 32; i++) {
+        const petal = document.createElement("div");
+        petal.className = "sakura-petal";
+        petal.style.left = `${Math.random() * 100}vw`;
+        petal.style.animationDuration = `${3.5 + Math.random() * 3.5}s`;
+        petal.style.animationDelay = `${Math.random() * 2}s`;
+        document.body.appendChild(petal);
+      }
+    }
+  </script>
+</body>
+</html>
